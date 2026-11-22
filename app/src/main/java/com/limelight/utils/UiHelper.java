@@ -13,6 +13,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.LocaleList;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -238,12 +239,25 @@ public class UiHelper {
             activity.findViewById(android.R.id.content).setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
-                    // Use the tappable insets so we can draw under the status bar in gesture mode
+                    // Use the tappable insets so we can draw under the status bar in gesture mode,
+                    // but keep clear of a camera cutout, which is beside the content in landscape
+                    // where no bar covers it. The layout's own padding already keeps it that far
+                    // from the edge, so it only needs the rest.
                     Insets tappableInsets = windowInsets.getTappableElementInsets();
-                    view.setPadding(tappableInsets.left,
-                            tappableInsets.top,
-                            tappableInsets.right,
-                            0);
+                    int left = tappableInsets.left;
+                    int top = tappableInsets.top;
+                    int right = tappableInsets.right;
+                    DisplayCutout cutout = windowInsets.getDisplayCutout();
+                    if (cutout != null) {
+                        View layout = ((ViewGroup) view).getChildCount() > 0 ? ((ViewGroup) view).getChildAt(0) : null;
+                        int layoutLeft = layout != null ? layout.getPaddingLeft() : 0;
+                        int layoutTop = layout != null ? layout.getPaddingTop() : 0;
+                        int layoutRight = layout != null ? layout.getPaddingRight() : 0;
+                        left = Math.max(left, cutout.getSafeInsetLeft() - layoutLeft);
+                        top = Math.max(top, cutout.getSafeInsetTop() - layoutTop);
+                        right = Math.max(right, cutout.getSafeInsetRight() - layoutRight);
+                    }
+                    view.setPadding(left, top, right, 0);
 
                     // Show a translucent navigation bar if we can't tap there
                     if (tappableInsets.bottom != 0) {
