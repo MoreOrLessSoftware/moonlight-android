@@ -31,8 +31,8 @@
         <item name="uiControlMinHeight">44dp</item>
         <item name="uiControlPadding">6dp</item>
         <item name="uiControlPaddingEnd">20dp</item>
+        <!-- Also between the Quick Launch buttons -->
         <item name="uiControlGap">8dp</item>
-        <item name="uiControlGapWide">16dp</item>
         <item name="uiControlTextSize">13sp</item>
         <item name="uiAppItemWidth">180dp</item>
         <item name="uiAppItemHeight">230dp</item>
@@ -75,7 +75,6 @@
         <item name="uiControlPadding">4dp</item>
         <item name="uiControlPaddingEnd">12dp</item>
         <item name="uiControlGap">4dp</item>
-        <item name="uiControlGapWide">8dp</item>
         <item name="uiControlTextSize">12sp</item>
         <!-- Box art about 85% of the normal size -->
         <item name="uiAppItemWidth">146dp</item>

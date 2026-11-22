@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.graphics.Color;
+import android.util.TypedValue;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -259,8 +260,15 @@ public class QuickLaunchView {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
+        // The same space between buttons as between the overrides below
+        TypedValue gap = new TypedValue();
+        if (activity.getTheme().resolveAttribute(R.attr.uiControlGap, gap, true)) {
+            params.setMargins(0, 0, TypedValue.complexToDimensionPixelSize(
+                    gap.data, activity.getResources().getDisplayMetrics()), 0);
+        }
+
         if (UiHelper.isCompactUi(activity)) {
-            // Smaller than the platform's button minimums, with less space between buttons
+            // Smaller than the platform's button minimums
             float density = activity.getResources().getDisplayMetrics().density;
             int minHeight = (int) (36 * density + 0.5f);
             int sidePadding = (int) (12 * density + 0.5f);
@@ -269,10 +277,6 @@ public class QuickLaunchView {
             button.setMinWidth(0);
             button.setMinimumWidth(0);
             button.setPadding(sidePadding, 0, sidePadding, 0);
-            params.setMargins(0, 0, (int) (4 * density + 0.5f), 0);
-        }
-        else {
-            params.setMargins(0, 0, 16, 0);
         }
         button.setLayoutParams(params);
 

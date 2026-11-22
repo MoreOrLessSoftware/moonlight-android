@@ -14,7 +14,6 @@
     <attr name="uiControlPadding" format="dimension" />
     <attr name="uiControlPaddingEnd" format="dimension" />
     <attr name="uiControlGap" format="dimension" />
-    <attr name="uiControlGapWide" format="dimension" />
     <attr name="uiControlTextSize" format="dimension" />
 
     <!-- App grid items, by grid size. Each item is its box art plus its padding. -->

@@ -19,7 +19,7 @@
         <LinearLayout
             android:id="@+id/resolutionButton"
             style="@style/OverrideButton"
-            android:layout_marginEnd="?attr/uiControlGapWide">
+            android:layout_marginEnd="?attr/uiControlGap">
 
             <TextView
                 android:id="@+id/resolutionLabel"
@@ -30,7 +30,7 @@
         <LinearLayout
             android:id="@+id/fpsButton"
             style="@style/OverrideButton"
-            android:layout_marginEnd="?attr/uiControlGapWide">
+            android:layout_marginEnd="?attr/uiControlGap">
 
             <TextView
                 android:id="@+id/fpsLabel"
@@ -41,7 +41,7 @@
         <LinearLayout
             android:id="@+id/codecButton"
             style="@style/OverrideButton"
-            android:layout_marginEnd="?attr/uiControlGapWide">
+            android:layout_marginEnd="?attr/uiControlGap">
 
             <TextView
                 android:id="@+id/codecLabel"
@@ -53,7 +53,7 @@
         <LinearLayout
             android:id="@+id/bitrateButton"
             style="@style/OverrideButton"
-            android:layout_marginEnd="?attr/uiControlGapWide">
+            android:layout_marginEnd="?attr/uiControlGap">
 
             <TextView
                 android:id="@+id/bitrateLabel"
