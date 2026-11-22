@@ -25,9 +25,12 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -36,6 +39,7 @@ import android.view.ContextMenu.ContextMenuInfo;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
+import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
@@ -536,6 +540,19 @@ public class AppView {
 
     public void receiveAbsListView(AbsListView listView) {
         listView.setAdapter(appGridAdapter);
+
+        // The box art grids size their art to fit a number of columns. Cards stretch to fill
+        // the width, as many as fit, except in landscape without the compact layout.
+        int gridMode = PreferenceConfiguration.readPreferences(activity).appGridMode;
+        if (listView instanceof GridView) {
+            if (gridMode != PreferenceConfiguration.APP_GRID_MODE_CARDS) {
+                sizeGridColumns((GridView) listView, gridMode == PreferenceConfiguration.APP_GRID_MODE_COMPACT);
+            }
+            else if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                    !UiHelper.isCompactUi(activity)) {
+                ((GridView) listView).setNumColumns(CARD_LANDSCAPE_COLUMNS);
+            }
+        }
         listView.setOnItemClickListener(new OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
@@ -553,6 +570,102 @@ public class AppView {
         UiHelper.applyStatusBarPadding(listView);
         activity.registerForContextMenu(listView);
         listView.requestFocus();
+    }
+
+    // Columns of box art in portrait, for the large and small box art. Landscape fits as many
+    // columns of the same size of art as it can. The compact layout has its own numbers of
+    // columns in both.
+    private static final int LARGE_ART_PORTRAIT_COLUMNS = 2;
+    private static final int SMALL_ART_PORTRAIT_COLUMNS = 3;
+    private static final int LARGE_ART_COMPACT_PORTRAIT_COLUMNS = 3;
+    private static final int SMALL_ART_COMPACT_PORTRAIT_COLUMNS = 4;
+    private static final int LARGE_ART_COMPACT_LANDSCAPE_COLUMNS = 5;
+    private static final int SMALL_ART_COMPACT_LANDSCAPE_COLUMNS = 6;
+    // Columns of cards in landscape without the compact layout
+    private static final int CARD_LANDSCAPE_COLUMNS = 3;
+    // How much bigger than its usual size box art can grow to fill its columns, so a large
+    // screen gets more columns instead of huge art
+    private static final float MAX_ART_SCALE = 1.5f;
+
+    // Sizes the grid's columns, and the art in them, whenever the grid's width changes
+    private void sizeGridColumns(final GridView grid, final boolean smallArt) {
+        grid.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            private int lastWidth;
+
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                final int width = right - left - grid.getPaddingLeft() - grid.getPaddingRight();
+                if (width <= 0 || width == lastWidth) {
+                    return;
+                }
+                lastWidth = width;
+
+                // Not during this layout, since it changes the grid's layout
+                grid.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        applyGridColumns(grid, width, smallArt);
+                    }
+                });
+            }
+        });
+    }
+
+    private void applyGridColumns(GridView grid, int width, boolean smallArt) {
+        // The item's usual size, from the theme, which has the box art inside the padding
+        int usualWidth = getThemeDimension(smallArt ? R.attr.uiAppSmallItemWidth : R.attr.uiAppItemWidth);
+        int usualHeight = getThemeDimension(smallArt ? R.attr.uiAppSmallItemHeight : R.attr.uiAppItemHeight);
+        int padding = getThemeDimension(smallArt ? R.attr.uiAppSmallItemPadding : R.attr.uiAppItemPadding);
+        int usualArtWidth = usualWidth - 2 * padding;
+        int usualArtHeight = usualHeight - 2 * padding;
+        if (usualArtWidth <= 0 || usualArtHeight <= 0) {
+            return;
+        }
+
+        // At least enough columns that the art isn't more than its largest size
+        int maxItemWidth = (int) (usualWidth * MAX_ART_SCALE);
+        boolean landscape = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int columns;
+        if (UiHelper.isCompactUi(activity)) {
+            int compactColumns;
+            if (landscape) {
+                compactColumns = smallArt ? SMALL_ART_COMPACT_LANDSCAPE_COLUMNS : LARGE_ART_COMPACT_LANDSCAPE_COLUMNS;
+            }
+            else {
+                compactColumns = smallArt ? SMALL_ART_COMPACT_PORTRAIT_COLUMNS : LARGE_ART_COMPACT_PORTRAIT_COLUMNS;
+            }
+            columns = Math.max(compactColumns, (width + maxItemWidth - 1) / maxItemWidth);
+        }
+        else {
+            // The columns across the width in portrait. In landscape, that's across the
+            // screen's short side, which is about the grid's width in portrait.
+            DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+            int portraitWidth = landscape ? Math.min(metrics.widthPixels, metrics.heightPixels) : width;
+            columns = Math.max(smallArt ? SMALL_ART_PORTRAIT_COLUMNS : LARGE_ART_PORTRAIT_COLUMNS,
+                    (portraitWidth + maxItemWidth - 1) / maxItemWidth);
+            if (landscape) {
+                // As many of the portrait size as fit, sized to fill the width
+                int portraitItemWidth = portraitWidth / columns;
+                columns = Math.max(1, Math.round(width / (float) portraitItemWidth));
+            }
+        }
+
+        int itemWidth = width / columns;
+        int artWidth = itemWidth - 2 * padding;
+        int itemHeight = 2 * padding + Math.round(artWidth * usualArtHeight / (float) usualArtWidth);
+
+        grid.setColumnWidth(itemWidth);
+        grid.setNumColumns(columns);
+        appGridAdapter.setItemSize(itemWidth, itemHeight, artWidth);
+    }
+
+    private int getThemeDimension(int attr) {
+        TypedValue value = new TypedValue();
+        if (!activity.getTheme().resolveAttribute(attr, value, true)) {
+            return 0;
+        }
+        return TypedValue.complexToDimensionPixelSize(value.data, activity.getResources().getDisplayMetrics());
     }
 
     // Asks for the Quick Launch button's name first; cancelling adds nothing

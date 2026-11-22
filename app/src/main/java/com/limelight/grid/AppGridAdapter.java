@@ -39,6 +39,8 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
     private final boolean showHiddenApps;
 
     private CachedAppAssetLoader loader;
+    // The width the box art is shown at, if it's sized to fit the grid's columns
+    private int artWidthPx;
     private Set<Integer> hiddenAppIds = new HashSet<>();
     private ArrayList<AppView.AppObject> allApps = new ArrayList<>();
 
@@ -104,7 +106,25 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
                 break;
         }
 
-        double scalingDivisor = ART_WIDTH_PX / (dp * (dpi / 160.0));
+        artWidthPx = 0;
+        createLoader(ART_WIDTH_PX / (dp * (dpi / 160.0)));
+
+        // This will trigger the view to reload with the new layout
+        setLayoutId(getLayoutIdForPreferences(prefs));
+    }
+
+    // Sizes the items to fit the grid's columns, with box art the given width, which
+    // the art is decoded for
+    public void setItemSize(int width, int height, int artWidthPx) {
+        if (artWidthPx > 0 && artWidthPx != this.artWidthPx) {
+            this.artWidthPx = artWidthPx;
+            createLoader(ART_WIDTH_PX / (double) artWidthPx);
+            notifyDataSetChanged();
+        }
+        setItemSize(width, height);
+    }
+
+    private void createLoader(double scalingDivisor) {
         if (scalingDivisor < 1.0) {
             // We don't want to make them bigger before draw-time
             scalingDivisor = 1.0;
@@ -121,9 +141,6 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
                 new MemoryAssetLoader(),
                 new DiskAssetLoader(context),
                 BitmapFactory.decodeResource(context.getResources(), R.drawable.no_app_image));
-
-        // This will trigger the view to reload with the new layout
-        setLayoutId(getLayoutIdForPreferences(prefs));
     }
 
     public void cancelQueuedOperations() {

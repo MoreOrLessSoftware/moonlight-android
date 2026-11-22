@@ -18,6 +18,8 @@ public abstract class GenericGridAdapter<T> extends BaseAdapter {
     private int layoutId;
     final ArrayList<T> itemList = new ArrayList<>();
     private final LayoutInflater inflater;
+    // The size of each item, or 0 to use the layout's own size
+    private int itemWidth, itemHeight;
 
     GenericGridAdapter(Context context, int layoutId) {
         this.context = context;
@@ -30,8 +32,21 @@ public abstract class GenericGridAdapter<T> extends BaseAdapter {
         if (layoutId != this.layoutId) {
             this.layoutId = layoutId;
 
+            // A size worked out for the old layout doesn't fit the new one
+            itemWidth = 0;
+            itemHeight = 0;
+
             // Force the view to be redrawn with the new layout
             notifyDataSetInvalidated();
+        }
+    }
+
+    // Sizes each item, like to fit a number of columns across the grid
+    public void setItemSize(int width, int height) {
+        if (width != itemWidth || height != itemHeight) {
+            itemWidth = width;
+            itemHeight = height;
+            notifyDataSetChanged();
         }
     }
 
@@ -60,6 +75,15 @@ public abstract class GenericGridAdapter<T> extends BaseAdapter {
     public View getView(int i, View convertView, ViewGroup viewGroup) {
         if (convertView == null) {
             convertView = inflater.inflate(layoutId, viewGroup, false);
+        }
+
+        if (itemWidth > 0 && itemHeight > 0) {
+            ViewGroup.LayoutParams params = convertView.getLayoutParams();
+            if (params.width != itemWidth || params.height != itemHeight) {
+                params.width = itemWidth;
+                params.height = itemHeight;
+                convertView.setLayoutParams(params);
+            }
         }
 
         ImageView imgView = convertView.findViewById(R.id.grid_image);
