@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
+import com.limelight.preferences.AppPreferences;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -277,6 +278,13 @@ public class QuickLaunchManager {
     public void addQuickLaunchItem(ComputerDetails computer, NvApp app, String customName) {
         String key = createUniqueKey(computer.uuid, app.getAppId());
         String value = createValue(computer.name, app.getAppName(), customName);
+
+        // The item starts with a copy of the app's own settings, if it has any, as its own
+        AppPreferences.AppSettings appSettings =
+                AppPreferences.getAppSettings(context, computer.uuid + ":" + app.getAppId());
+        if (!appSettings.useGlobalSettings) {
+            AppPreferences.saveAppSettings(context, key, appSettings);
+        }
 
         // Add to the end of the sort order
         List<String> sortOrder = getSortOrder();
