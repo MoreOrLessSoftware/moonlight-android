@@ -106,6 +106,24 @@
         <item name="uiPcTextGap">6dp</item>
         <item name="uiPcTextSize">15sp</item>
         <item name="android:alertDialogTheme">@style/CompactDialog</item>
+        <!-- Long press menus, which open as a popup at the touch point -->
+        <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupMenuText</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/CompactPopupMenuSmallText</item>
+        <item name="android:textAppearancePopupMenuHeader">@style/CompactPopupMenuHeaderText</item>
+    </style>
+
+    <style name="CompactPopupMenuText" parent="@android:style/TextAppearance.Material.Widget.PopupMenu.Large">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="CompactPopupMenuSmallText" parent="@android:style/TextAppearance.Material.Widget.PopupMenu.Small">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- A menu's title, like the app's name; the platform's own style for it isn't public -->
+    <style name="CompactPopupMenuHeaderText" parent="@android:style/TextAppearance.Material.Widget.PopupMenu.Small">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
     <!-- Dialogs in the compact layout: smaller text, shorter list rows and less padding -->
