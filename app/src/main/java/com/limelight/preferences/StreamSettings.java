@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
-import android.media.MediaCodecInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.app.Activity;
@@ -17,7 +16,6 @@ import android.preference.PreferenceGroup;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceManager;
 import android.util.DisplayMetrics;
-import android.util.Range;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.KeyEvent;
@@ -30,11 +28,10 @@ import android.widget.TextView;
 import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
-import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.utils.UiHelper;
 
-import java.lang.reflect.Method;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class StreamSettings extends Activity {
     // The settings pages and their tabs, in tab order
@@ -253,7 +250,9 @@ public class StreamSettings extends Activity {
     public static class SettingsFragment extends PreferenceFragment {
         private static final String ARG_PAGE_XML_ID = "PageXmlId";
 
-        private float maxSupportedFps;
+        // The resolutions and frame rates this device offers, by value
+        private Map<String, CharSequence> deviceResolutions;
+        private Map<String, CharSequence> deviceFrameRates;
 
         static SettingsFragment newInstance(int pageXmlId) {
             SettingsFragment fragment = new SettingsFragment();
@@ -282,21 +281,7 @@ public class StreamSettings extends Activity {
             return false;
         }
 
-        private void appendPreferenceEntry(ListPreference pref, String newEntryName, String newEntryValue) {
-            CharSequence[] newEntries = Arrays.copyOf(pref.getEntries(), pref.getEntries().length + 1);
-            CharSequence[] newValues = Arrays.copyOf(pref.getEntryValues(), pref.getEntryValues().length + 1);
-
-            // Add the new option
-            newEntries[newEntries.length - 1] = newEntryName;
-            newValues[newValues.length - 1] = newEntryValue;
-
-            pref.setEntries(newEntries);
-            pref.setEntryValues(newValues);
-        }
-
         private void addNativeResolutionEntry(int nativeWidth, int nativeHeight, boolean insetsRemoved, boolean portrait) {
-            ListPreference pref = (ListPreference) findPreference(PreferenceConfiguration.RESOLUTION_PREF_STRING);
-
             String newName;
 
             if (insetsRemoved) {
@@ -307,27 +292,18 @@ public class StreamSettings extends Activity {
             }
 
             if (PreferenceConfiguration.isSquarishScreen(nativeWidth, nativeHeight)) {
-                if (portrait) {
-                    newName += " " + getResources().getString(R.string.resolution_prefix_native_portrait);
-                }
-                else {
-                    newName += " " + getResources().getString(R.string.resolution_prefix_native_landscape);
-                }
+                // These names come in parentheses, which would nest inside the entry's own
+                String orientation = getResources().getString(portrait ?
+                        R.string.resolution_prefix_native_portrait :
+                        R.string.resolution_prefix_native_landscape).replaceAll("^\\s*\\(|\\)\\s*$", "");
+                newName += ", " + orientation;
             }
-
-            newName += " ("+nativeWidth+"x"+nativeHeight+")";
 
             String newValue = nativeWidth+"x"+nativeHeight;
 
-            // Check if the native resolution is already present
-            for (CharSequence value : pref.getEntryValues()) {
-                if (newValue.equals(value.toString())) {
-                    // It is present in the default list, so don't add it again
-                    return;
-                }
+            if (!deviceResolutions.containsKey(newValue)) {
+                deviceResolutions.put(newValue, ResolutionListPreference.getEntryName(newValue, newName));
             }
-
-            appendPreferenceEntry(pref, newName, newValue);
         }
 
         private void addNativeResolutionEntries(int nativeWidth, int nativeHeight, boolean insetsRemoved) {
@@ -337,58 +313,24 @@ public class StreamSettings extends Activity {
             addNativeResolutionEntry(nativeWidth, nativeHeight, insetsRemoved, false);
         }
 
-        private void addNativeFrameRateEntry(float framerate) {
-            int frameRateRounded = Math.round(framerate);
-            if (frameRateRounded == 0) {
+        private void addFrameRateEntry(int frameRate) {
+            if (frameRate <= 0) {
                 return;
             }
 
-            ListPreference pref = (ListPreference) findPreference(PreferenceConfiguration.FPS_PREF_STRING);
-            String fpsValue = Integer.toString(frameRateRounded);
-            String fpsName = getResources().getString(R.string.resolution_prefix_native) +
-                    " (" + fpsValue + " " + getResources().getString(R.string.fps_suffix_fps) + ")";
-
-            // Check if the native frame rate is already present
-            for (CharSequence value : pref.getEntryValues()) {
-                if (fpsValue.equals(value.toString())) {
-                    // It is present in the default list, so don't add it again
-                    return;
-                }
+            String value = Integer.toString(frameRate);
+            if (!deviceFrameRates.containsKey(value)) {
+                deviceFrameRates.put(value, FpsListPreference.getEntryName(getActivity(), value));
             }
-
-            appendPreferenceEntry(pref, fpsName, fpsValue);
         }
 
-        private void removeValue(String preferenceKey, String value) {
-            int matchingCount = 0;
-
-            ListPreference pref = (ListPreference) findPreference(preferenceKey);
-
-            // Count the number of matching entries we'll be removing
-            for (CharSequence seq : pref.getEntryValues()) {
-                if (seq.toString().equalsIgnoreCase(value)) {
-                    matchingCount++;
-                }
+        // A refresh rate, and half of it above 60 Hz for streaming at every other refresh
+        private void addRefreshRateEntries(float refreshRate) {
+            int rounded = Math.round(refreshRate);
+            addFrameRateEntry(rounded);
+            if (rounded > 60) {
+                addFrameRateEntry(Math.round(refreshRate / 2));
             }
-
-            // Create the new arrays
-            CharSequence[] entries = new CharSequence[pref.getEntries().length-matchingCount];
-            CharSequence[] entryValues = new CharSequence[pref.getEntryValues().length-matchingCount];
-            int outIndex = 0;
-            for (int i = 0; i < pref.getEntryValues().length; i++) {
-                if (pref.getEntryValues()[i].toString().equalsIgnoreCase(value)) {
-                    // Skip matching values
-                    continue;
-                }
-
-                entries[outIndex] = pref.getEntries()[i];
-                entryValues[outIndex] = pref.getEntryValues()[i];
-                outIndex++;
-            }
-
-            // Update the preference with the new list
-            pref.setEntries(entries);
-            pref.setEntryValues(entryValues);
         }
 
         @Override
@@ -471,39 +413,41 @@ public class StreamSettings extends Activity {
             }
         }
 
-        // Offers the frame rates the display supports. Others can still be entered
-        // as a custom rate, which is kept even if the display doesn't support it.
-        private void setUpFpsEntries() {
+        // Offers the refresh rates the display supports, and half of each one above 60 Hz.
+        // Others can be added to the list or entered as a custom rate, which is kept even
+        // if the display doesn't support it.
+        @SuppressWarnings("deprecation")
+        private void setUpFpsEntries(Display display) {
+            deviceFrameRates = new LinkedHashMap<>();
+
+            addRefreshRateEntries(display.getRefreshRate());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                for (Display.Mode mode : display.getSupportedModes()) {
+                    addRefreshRateEntries(mode.getRefreshRate());
+                }
+            }
+            else {
+                for (float refreshRate : display.getSupportedRefreshRates()) {
+                    addRefreshRateEntries(refreshRate);
+                }
+            }
+
+            // In case the display reports no usable rate at all
+            if (deviceFrameRates.isEmpty()) {
+                addFrameRateEntry(60);
+            }
+
             FpsListPreference fpsPref = (FpsListPreference) findPreference(PreferenceConfiguration.FPS_PREF_STRING);
-            fpsPref.resetEntries();
-
-            // We give some extra room in case the FPS is rounded down
-            if (maxSupportedFps < 118) {
-                removeValue(PreferenceConfiguration.FPS_PREF_STRING, "120");
-            }
-            if (maxSupportedFps < 88) {
-                removeValue(PreferenceConfiguration.FPS_PREF_STRING, "90");
-            }
-            // Never remove 30 FPS or 60 FPS
-
-            addNativeFrameRateEntry(maxSupportedFps);
-            fpsPref.addEntryForCustomValue();
+            fpsPref.setDeviceEntries(deviceFrameRates);
         }
 
         private void setUpVideoPreferences() {
-            // Start from the standard resolutions, since the saved value may have
-            // been added as a custom one before this display's entries are known
-            ResolutionListPreference resolutionPref =
-                    (ResolutionListPreference) findPreference(PreferenceConfiguration.RESOLUTION_PREF_STRING);
-            resolutionPref.resetEntries();
+            // The resolutions the display supports, plus each one with any cutout's insets removed
+            deviceResolutions = new LinkedHashMap<>();
 
             Display display = getActivity().getWindowManager().getDefaultDisplay();
-            maxSupportedFps = display.getRefreshRate();
 
-            // Hide non-supported resolution/FPS combinations
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                int maxSupportedResW = 0;
-
                 // Add a native resolution with any insets included for users that don't want content
                 // behind the notch of their display
                 boolean hasInsets = false;
@@ -536,109 +480,20 @@ public class StreamSettings extends Activity {
                     }
                 }
 
-                // Always allow resolutions that are smaller or equal to the active
-                // display resolution because decoders can report total non-sense to us.
-                // For example, a p201 device reports:
-                // AVC Decoder: OMX.amlogic.avc.decoder.awesome
-                // HEVC Decoder: OMX.amlogic.hevc.decoder.awesome
-                // AVC supported width range: 64 - 384
-                // HEVC supported width range: 64 - 544
                 for (Display.Mode candidate : display.getSupportedModes()) {
                     // Some devices report their dimensions in the portrait orientation
                     // where height > width. Normalize these to the conventional width > height
                     // arrangement before we process them.
-
                     int width = Math.max(candidate.getPhysicalWidth(), candidate.getPhysicalHeight());
                     int height = Math.min(candidate.getPhysicalWidth(), candidate.getPhysicalHeight());
-
-                    // Some TVs report strange values here, so let's avoid native resolutions on a TV
-                    // unless they report greater than 4K resolutions.
-                    if (!getActivity().getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
-                            (width > 3840 || height > 2160)) {
-                        addNativeResolutionEntries(width, height, hasInsets);
-                    }
-
-                    if ((width >= 3840 || height >= 2160) && maxSupportedResW < 3840) {
-                        maxSupportedResW = 3840;
-                    }
-                    else if ((width >= 2560 || height >= 1440) && maxSupportedResW < 2560) {
-                        maxSupportedResW = 2560;
-                    }
-                    else if ((width >= 1920 || height >= 1080) && maxSupportedResW < 1920) {
-                        maxSupportedResW = 1920;
-                    }
-
-                    if (candidate.getRefreshRate() > maxSupportedFps) {
-                        maxSupportedFps = candidate.getRefreshRate();
-                    }
-                }
-
-                // This must be called to do runtime initialization before calling functions that evaluate
-                // decoder lists.
-                MediaCodecHelper.initialize(getContext(), GlPreferences.readPreferences(getContext()).glRenderer);
-
-                MediaCodecInfo avcDecoder = MediaCodecHelper.findProbableSafeDecoder("video/avc", -1);
-                MediaCodecInfo hevcDecoder = MediaCodecHelper.findProbableSafeDecoder("video/hevc", -1);
-
-                if (avcDecoder != null) {
-                    Range<Integer> avcWidthRange = avcDecoder.getCapabilitiesForType("video/avc").getVideoCapabilities().getSupportedWidths();
-
-                    LimeLog.info("AVC supported width range: "+avcWidthRange.getLower()+" - "+avcWidthRange.getUpper());
-
-                    // If 720p is not reported as supported, ignore all results from this API
-                    if (avcWidthRange.contains(1280)) {
-                        if (avcWidthRange.contains(3840) && maxSupportedResW < 3840) {
-                            maxSupportedResW = 3840;
-                        }
-                        else if (avcWidthRange.contains(1920) && maxSupportedResW < 1920) {
-                            maxSupportedResW = 1920;
-                        }
-                        else if (maxSupportedResW < 1280) {
-                            maxSupportedResW = 1280;
-                        }
-                    }
-                }
-
-                if (hevcDecoder != null) {
-                    Range<Integer> hevcWidthRange = hevcDecoder.getCapabilitiesForType("video/hevc").getVideoCapabilities().getSupportedWidths();
-
-                    LimeLog.info("HEVC supported width range: "+hevcWidthRange.getLower()+" - "+hevcWidthRange.getUpper());
-
-                    // If 720p is not reported as supported, ignore all results from this API
-                    if (hevcWidthRange.contains(1280)) {
-                        if (hevcWidthRange.contains(3840) && maxSupportedResW < 3840) {
-                            maxSupportedResW = 3840;
-                        }
-                        else if (hevcWidthRange.contains(1920) && maxSupportedResW < 1920) {
-                            maxSupportedResW = 1920;
-                        }
-                        else if (maxSupportedResW < 1280) {
-                            maxSupportedResW = 1280;
-                        }
-                    }
-                }
-
-                LimeLog.info("Maximum resolution slot: "+maxSupportedResW);
-
-                if (maxSupportedResW != 0) {
-                    if (maxSupportedResW < 3840) {
-                        // 4K is unsupported
-                        removeValue(PreferenceConfiguration.RESOLUTION_PREF_STRING, PreferenceConfiguration.RES_4K);
-                    }
-                    if (maxSupportedResW < 2560) {
-                        // 1440p is unsupported
-                        removeValue(PreferenceConfiguration.RESOLUTION_PREF_STRING, PreferenceConfiguration.RES_1440P);
-                    }
-                    if (maxSupportedResW < 1920) {
-                        // 1080p is unsupported
-                        removeValue(PreferenceConfiguration.RESOLUTION_PREF_STRING, PreferenceConfiguration.RES_1080P);
-                    }
-                    // Never remove 720p
+                    addNativeResolutionEntries(width, height, hasInsets);
                 }
             }
-            else {
-                // We can get the true metrics via the getRealMetrics() function (unlike the lies
-                // that getWidth() and getHeight() tell to us).
+
+            // Before Android 6, or if the display reports no modes, use its current size.
+            // We can get the true metrics via the getRealMetrics() function (unlike the lies
+            // that getWidth() and getHeight() tell to us).
+            if (deviceResolutions.isEmpty()) {
                 DisplayMetrics metrics = new DisplayMetrics();
                 display.getRealMetrics(metrics);
                 int width = Math.max(metrics.widthPixels, metrics.heightPixels);
@@ -646,11 +501,13 @@ public class StreamSettings extends Activity {
                 addNativeResolutionEntries(width, height, false);
             }
 
-            // A saved resolution that isn't offered, like one the decoder doesn't list
+            // A saved resolution that isn't offered, like one the display doesn't list
             // or one entered as a custom size, is kept and shown as a custom entry
-            resolutionPref.addEntryForCustomValue();
+            ResolutionListPreference resolutionPref =
+                    (ResolutionListPreference) findPreference(PreferenceConfiguration.RESOLUTION_PREF_STRING);
+            resolutionPref.setDeviceEntries(deviceResolutions);
 
-            setUpFpsEntries();
+            setUpFpsEntries(display);
 
             // The jitter buffer only applies to host frame timing pacing
             final Preference jitterBufferPref = findPreference("jitter_buffer");

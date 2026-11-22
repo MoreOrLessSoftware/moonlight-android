@@ -10,7 +10,11 @@ import android.widget.LinearLayout;
 import com.limelight.R;
 import com.limelight.utils.InputDialogs;
 
-// The resolution setting: common resolutions, plus any size entered with the Custom button
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+// The resolution setting: the display's resolutions, or a list edited from its dialog
 public class ResolutionListPreference extends CustomValueListPreference {
     // The same limits as the per-app custom resolution
     private static final int MAX_WIDTH = 7680;
@@ -44,7 +48,65 @@ public class ResolutionListPreference extends CustomValueListPreference {
 
     @Override
     protected String getCustomEntryName(String value) {
-        return getContext().getString(R.string.resolution_custom_entry, value);
+        return value;
+    }
+
+    // Just the size, without a name like "1080p"
+    @Override
+    protected CharSequence getStandardEntryName(String value, CharSequence name) {
+        return value;
+    }
+
+    // A resolution's entry: its size, then what it is, like "1920x1080 (1080p)"
+    static String getEntryName(String value, CharSequence description) {
+        return description != null ? value + " (" + description + ")" : value;
+    }
+
+    @Override
+    protected Map<String, CharSequence> getCommonEntries() {
+        Map<String, CharSequence> entries = new LinkedHashMap<>();
+        addCommonEntry(entries, PreferenceConfiguration.RES_1080P, R.string.resolution_1080p);
+        addCommonEntry(entries, PreferenceConfiguration.RES_1440P, R.string.resolution_1440p);
+        addCommonEntry(entries, PreferenceConfiguration.RES_4K, R.string.resolution_4k);
+        return entries;
+    }
+
+    private void addCommonEntry(Map<String, CharSequence> entries, String value, int nameId) {
+        entries.put(value, getEntryName(value, getContext().getString(nameId)));
+    }
+
+    // Resolutions are near each other by pixel count
+    @Override
+    protected long getValueSize(String value) {
+        String[] parts = value.split("x");
+        if (parts.length != 2) {
+            return -1;
+        }
+        long width = PreferenceHelp.parsePositiveInt(parts[0]);
+        long height = PreferenceHelp.parsePositiveInt(parts[1]);
+        return width > 0 && height > 0 ? width * height : -1;
+    }
+
+    // Smallest first, by pixel count and then width
+    @Override
+    protected Comparator<String> getValueOrder() {
+        return new Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                int[] sizeA = parse(a);
+                int[] sizeB = parse(b);
+                int result = Long.compare((long) sizeA[0] * sizeA[1], (long) sizeB[0] * sizeB[1]);
+                return result != 0 ? result : Integer.compare(sizeA[0], sizeB[0]);
+            }
+
+            private int[] parse(String value) {
+                String[] parts = value.split("x");
+                if (parts.length != 2) {
+                    return new int[] {0, 0};
+                }
+                return new int[] {PreferenceHelp.parsePositiveInt(parts[0]), PreferenceHelp.parsePositiveInt(parts[1])};
+            }
+        };
     }
 
     @Override

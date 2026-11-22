@@ -10,7 +10,9 @@ import android.widget.EditText;
 import com.limelight.R;
 import com.limelight.utils.InputDialogs;
 
-// The frame rate setting: common rates, plus any rate entered with the Custom button
+import java.util.Comparator;
+
+// The frame rate setting: the display's rates, or a list edited from its dialog
 public class FpsListPreference extends CustomValueListPreference {
     public FpsListPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -40,7 +42,33 @@ public class FpsListPreference extends CustomValueListPreference {
 
     @Override
     protected String getCustomEntryName(String value) {
-        return getContext().getString(R.string.fps_custom_entry, value);
+        return getEntryName(getContext(), value);
+    }
+
+    @Override
+    protected CharSequence getPlainEntryName(String value) {
+        return getEntryName(getContext(), value);
+    }
+
+    // A frame rate's entry, like "120 FPS"
+    static String getEntryName(Context context, String value) {
+        return value + " " + context.getString(R.string.fps_suffix_fps);
+    }
+
+    @Override
+    protected long getValueSize(String value) {
+        int fps = PreferenceHelp.parsePositiveInt(value);
+        return fps > 0 ? fps : -1;
+    }
+
+    @Override
+    protected Comparator<String> getValueOrder() {
+        return new Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                return Integer.compare(PreferenceHelp.parsePositiveInt(a), PreferenceHelp.parsePositiveInt(b));
+            }
+        };
     }
 
     @Override
