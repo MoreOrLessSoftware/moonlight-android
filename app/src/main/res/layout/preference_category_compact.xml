@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A settings section heading for the compact layout, like the platform's Material one
-     with less space above and below it -->
+     with smaller text and less space above and below it -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/title"
     android:layout_width="match_parent"
@@ -10,4 +10,5 @@
     android:paddingStart="?android:attr/listPreferredItemPaddingStart"
     android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
     android:textAppearance="@android:style/TextAppearance.Material.Body2"
+    android:textSize="13sp"
     android:textColor="?android:attr/colorAccent" />

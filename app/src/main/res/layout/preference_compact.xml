@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A settings row for the compact layout: the platform's Material row with half its
-     padding above and below. It keeps the platform's ids, so any setting can use it. -->
+     padding above and below, and smaller text. It keeps the platform's ids, so any
+     setting can use it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -31,7 +32,8 @@
             android:layout_height="wrap_content"
             android:singleLine="true"
             android:ellipsize="marquee"
-            android:textAppearance="?android:attr/textAppearanceListItem" />
+            android:textAppearance="?android:attr/textAppearanceListItem"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@android:id/summary"
@@ -41,6 +43,7 @@
             android:layout_alignStart="@android:id/title"
             android:maxLines="10"
             android:textAppearance="?android:attr/textAppearanceListItemSecondary"
+            android:textSize="13sp"
             android:textColor="?android:attr/textColorSecondary" />
 
     </RelativeLayout>
