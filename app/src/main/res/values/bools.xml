@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether the compact layout setting starts on: for phone-sized screens, but not
+         tablets (values-sw600dp) or TVs (values-television) -->
+    <bool name="compact_ui_default">true</bool>
+</resources>

@@ -186,7 +186,8 @@ public class UiHelper {
     public static final String COMPACT_UI_PREF_STRING = "checkbox_compact_ui";
 
     public static boolean isCompactUi(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(COMPACT_UI_PREF_STRING, false);
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(COMPACT_UI_PREF_STRING,
+                context.getResources().getBoolean(R.bool.compact_ui_default));
     }
 
     // Applies the compact layout's sizes over the activity's theme when the setting is on.

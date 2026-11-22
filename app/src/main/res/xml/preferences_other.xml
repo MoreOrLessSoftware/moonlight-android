@@ -38,7 +38,7 @@
             android:key="checkbox_compact_ui"
             android:title="@string/title_checkbox_compact_ui"
             android:summary="@string/summary_checkbox_compact_ui"
-            android:defaultValue="false" />
+            android:defaultValue="@bool/compact_ui_default" />
         <CheckBoxPreference
             android:key="checkbox_enable_pip"
             android:title="@string/title_checkbox_enable_pip"

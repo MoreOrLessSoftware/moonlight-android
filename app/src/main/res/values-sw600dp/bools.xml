@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The compact layout starts off here; see values/bools.xml -->
+    <bool name="compact_ui_default">false</bool>
+</resources>
