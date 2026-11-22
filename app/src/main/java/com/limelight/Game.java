@@ -2979,18 +2979,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // A stream whose frame rate doesn't divide the display's refresh rate (60 fps at 144 Hz, or
     // 120 fps at 90 Hz) can't be paced evenly: frames stay on screen for different numbers of
     // vsyncs, or are dropped. Asks whether to go ahead anyway before connecting. A stream faster
-    // than the display (120 fps at 60 Hz) drops frames by choice, so it isn't asked about, and
-    // nothing is asked with warnings turned off.
+    // than the display drops frames by choice, so it isn't asked about when it's a whole
+    // multiple of the refresh rate (120 fps at 60 Hz), but is when it isn't (144 fps at 120 Hz).
+    // Nothing is asked with warnings turned off.
     private void confirmRefreshRateThenConnect(double measuredRefreshHz) {
         double refreshHz = measuredRefreshHz > 0 ? measuredRefreshHz : getWindowManager().getDefaultDisplay().getRefreshRate();
         int streamFps = streamConfig.getRefreshRate();
-        if (isFinishing() || prefConfig.disableWarnings || streamFps > refreshHz ||
-                DisplayRefreshMeter.streamMatchedRate(refreshHz, streamFps) > 0) {
+        boolean evenlyPaced = streamFps > refreshHz ?
+                DisplayRefreshMeter.streamIsRefreshMultiple(refreshHz, streamFps) :
+                DisplayRefreshMeter.streamMatchedRate(refreshHz, streamFps) > 0;
+        if (isFinishing() || prefConfig.disableWarnings || evenlyPaced) {
             startConnection(measuredRefreshHz);
             return;
         }
 
-        LimeLog.warning(String.format(Locale.ROOT, "%d FPS stream doesn't divide the %.2f Hz display", streamFps, refreshHz));
+        LimeLog.warning(String.format(Locale.ROOT, "%d FPS stream doesn't line up with the %.2f Hz display", streamFps, refreshHz));
         refreshMismatchDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.refresh_mismatch_title)
                 .setMessage(getString(R.string.refresh_mismatch_msg, streamFps, refreshHz))

@@ -84,6 +84,22 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
         return Math.abs(rate - streamFps) <= streamFps * 0.02 ? rate : 0;
     }
 
+    /**
+     * Whether a stream faster than the display drops the same number of frames per vsync:
+     * its frame rate is a whole multiple of the refresh rate (120 fps at 60 Hz). 144 fps at
+     * 120 Hz isn't, so some vsyncs show a frame that was up longer than the others.
+     */
+    public static boolean streamIsRefreshMultiple(double refreshHz, int streamFps) {
+        if (refreshHz <= 0 || streamFps <= 0) {
+            return false;
+        }
+        long framesPerVsync = Math.round(streamFps / refreshHz);
+        if (framesPerVsync < 1) {
+            return false;
+        }
+        return Math.abs(refreshHz * framesPerVsync - streamFps) <= streamFps * 0.02;
+    }
+
     private void startAttempt() {
         attempts++;
         frameTimes.clear();
