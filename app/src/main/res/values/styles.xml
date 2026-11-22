@@ -54,7 +54,8 @@
         <item name="uiCardTitleSize">17sp</item>
         <item name="uiCardDetailsSize">13sp</item>
         <item name="uiPcItemPadding">20dp</item>
-        <item name="uiPcColumnWidth">160dp</item>
+        <!-- The icon and its padding -->
+        <item name="uiPcColumnWidth">165dp</item>
         <item name="uiPcIconSize">125dp</item>
         <item name="uiPcOverlaySize">50dp</item>
         <item name="uiPcOverlayTop">28dp</item>
