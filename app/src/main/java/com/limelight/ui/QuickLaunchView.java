@@ -277,6 +277,7 @@ public class QuickLaunchView {
             button.setMinWidth(0);
             button.setMinimumWidth(0);
             button.setPadding(sidePadding, 0, sidePadding, 0);
+            button.setTextSize(11);
         }
         button.setLayoutParams(params);
 

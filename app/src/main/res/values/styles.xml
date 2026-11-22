@@ -74,19 +74,19 @@
         <item name="uiControlMinHeight">36dp</item>
         <item name="uiControlPadding">4dp</item>
         <item name="uiControlPaddingEnd">12dp</item>
-        <item name="uiControlGap">4dp</item>
-        <item name="uiControlTextSize">12sp</item>
+        <item name="uiControlGap">6dp</item>
+        <item name="uiControlTextSize">11sp</item>
         <!-- Box art about 85% of the normal size -->
         <item name="uiAppItemWidth">146dp</item>
         <item name="uiAppItemHeight">188dp</item>
         <item name="uiAppItemPadding">5dp</item>
         <item name="uiAppOverlaySize">42dp</item>
-        <item name="uiAppTextSize">15sp</item>
+        <item name="uiAppTextSize">14sp</item>
         <item name="uiAppSmallItemWidth">109dp</item>
         <item name="uiAppSmallItemHeight">141dp</item>
         <item name="uiAppSmallItemPadding">4dp</item>
         <item name="uiAppSmallOverlaySize">32dp</item>
-        <item name="uiAppSmallTextSize">13sp</item>
+        <item name="uiAppSmallTextSize">12sp</item>
         <!-- The art's height inside both paddings -->
         <item name="uiCardHeight">119dp</item>
         <item name="uiCardPadding">3dp</item>
@@ -94,7 +94,7 @@
         <item name="uiCardArtWidth">82dp</item>
         <item name="uiCardArtHeight">105dp</item>
         <item name="uiCardOverlaySize">30dp</item>
-        <item name="uiCardTitleSize">15sp</item>
+        <item name="uiCardTitleSize">14sp</item>
         <item name="uiCardDetailsSize">12sp</item>
         <item name="uiPcItemPadding">10dp</item>
         <!-- The icon and its padding -->
@@ -103,7 +103,7 @@
         <item name="uiPcOverlaySize">40dp</item>
         <item name="uiPcOverlayTop">22dp</item>
         <item name="uiPcTextGap">6dp</item>
-        <item name="uiPcTextSize">15sp</item>
+        <item name="uiPcTextSize">14sp</item>
         <item name="android:alertDialogTheme">@style/CompactDialog</item>
         <!-- Long press menus, which open as a popup at the touch point -->
         <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupMenuText</item>
