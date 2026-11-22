@@ -2,9 +2,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingLeft="@dimen/activity_horizontal_margin"
-    android:paddingRight="@dimen/activity_horizontal_margin"
-    android:paddingTop="@dimen/activity_vertical_margin"
+    android:paddingLeft="?attr/uiScreenMargin"
+    android:paddingRight="?attr/uiScreenMargin"
+    android:paddingTop="?attr/uiScreenMargin"
     tools:context=".PcView" >
 
     <!-- Quick Launch Section -->
@@ -65,8 +65,8 @@
 
     <ImageButton
         android:id="@+id/settingsButton"
-        android:layout_width="70dp"
-        android:layout_height="65dp"
+        android:layout_width="?attr/uiToolbarButtonWidth"
+        android:layout_height="?attr/uiToolbarButtonHeight"
         android:cropToPadding="false"
         android:scaleType="fitXY"
         android:nextFocusForward="@id/overridesToggleButton"
@@ -78,8 +78,8 @@
 
     <ImageButton
         android:id="@+id/overridesToggleButton"
-        android:layout_width="70dp"
-        android:layout_height="65dp"
+        android:layout_width="?attr/uiToolbarButtonWidth"
+        android:layout_height="?attr/uiToolbarButtonHeight"
         android:cropToPadding="false"
         android:scaleType="fitXY"
         android:nextFocusForward="@id/autoResumeToggleButton"
@@ -92,8 +92,8 @@
 
     <ImageButton
         android:id="@+id/autoResumeToggleButton"
-        android:layout_width="70dp"
-        android:layout_height="65dp"
+        android:layout_width="?attr/uiToolbarButtonWidth"
+        android:layout_height="?attr/uiToolbarButtonHeight"
         android:cropToPadding="false"
         android:scaleType="fitXY"
         android:nextFocusForward="@id/manuallyAddPc"
@@ -107,8 +107,8 @@
 
     <ImageButton
         android:id="@+id/manuallyAddPc"
-        android:layout_width="70dp"
-        android:layout_height="65dp"
+        android:layout_width="?attr/uiToolbarButtonWidth"
+        android:layout_height="?attr/uiToolbarButtonHeight"
         android:cropToPadding="false"
         android:scaleType="fitXY"
         android:layout_alignParentStart="true"
@@ -120,8 +120,8 @@
     <!-- Takes the add PC button's place while an app list is shown -->
     <ImageButton
         android:id="@+id/appGridSizeToggleButton"
-        android:layout_width="70dp"
-        android:layout_height="65dp"
+        android:layout_width="?attr/uiToolbarButtonWidth"
+        android:layout_height="?attr/uiToolbarButtonHeight"
         android:cropToPadding="false"
         android:scaleType="fitXY"
         android:layout_alignParentStart="true"

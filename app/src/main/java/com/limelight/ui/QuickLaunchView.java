@@ -253,7 +253,21 @@ public class QuickLaunchView {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        params.setMargins(0, 0, 16, 0);
+        if (UiHelper.isCompactUi(activity)) {
+            // Smaller than the platform's button minimums, with less space between buttons
+            float density = activity.getResources().getDisplayMetrics().density;
+            int minHeight = (int) (36 * density + 0.5f);
+            int sidePadding = (int) (12 * density + 0.5f);
+            button.setMinHeight(minHeight);
+            button.setMinimumHeight(minHeight);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPadding(sidePadding, 0, sidePadding, 0);
+            params.setMargins(0, 0, (int) (4 * density + 0.5f), 0);
+        }
+        else {
+            params.setMargins(0, 0, 16, 0);
+        }
         button.setLayoutParams(params);
 
         // Update button color based on running status

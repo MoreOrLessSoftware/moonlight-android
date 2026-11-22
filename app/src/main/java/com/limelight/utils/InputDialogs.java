@@ -24,10 +24,11 @@ public class InputDialogs {
         void onText(String text);
     }
 
-    // The side padding for a dialog's inputs, so they line up with its message
+    // The side padding for a dialog's inputs, so they line up with its message. That's
+    // 4dp short of the dialog's padding, for the input's own inset.
     public static int getInputPadding(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
-        return (int) (20 * density + 0.5f);
+        return (int) ((UiHelper.isCompactUi(context) ? 12 : 20) * density + 0.5f);
     }
 
     // Wraps an input in the side padding, for a dialog with a single input

@@ -171,6 +171,9 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
     private final static int TEST_NETWORK_ID = 10;
     private final static int GAMESTREAM_EOL_ID = 11;
 
+    // Whether this activity was created with the compact layout
+    private boolean compactUi;
+
     private void initializeViews() {
         setContentView(R.layout.activity_pc_view);
 
@@ -458,6 +461,8 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        compactUi = UiHelper.applyCompactTheme(this);
+
         if (savedInstanceState != null) {
             restoredAppListUuid = savedInstanceState.getString(APP_LIST_UUID_STATE);
         }
@@ -623,6 +628,12 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
     @Override
     protected void onResume() {
         super.onResume();
+
+        // The compact layout setting changes the theme, which needs a new activity
+        if (UiHelper.isCompactUi(this) != compactUi) {
+            recreate();
+            return;
+        }
 
         // Display a decoder crash notification if we've returned after a crash
         UiHelper.showDecoderCrashDialog(this);

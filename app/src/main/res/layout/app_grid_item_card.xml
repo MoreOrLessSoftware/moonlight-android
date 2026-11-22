@@ -3,17 +3,17 @@
      The grid stretches cards to fill its columns, so the width here is only a fallback. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="147dp"
-    android:padding="6dp">
+    android:layout_height="?attr/uiCardHeight"
+    android:padding="?attr/uiCardPadding">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:padding="6dp"
+        android:padding="?attr/uiCardInnerPadding"
         android:background="@drawable/app_card_background">
         <FrameLayout
-            android:layout_width="96dp"
-            android:layout_height="123dp">
+            android:layout_width="?attr/uiCardArtWidth"
+            android:layout_height="?attr/uiCardArtHeight">
             <ImageView
                 android:id="@+id/grid_image"
                 android:cropToPadding="false"
@@ -35,8 +35,8 @@
             <ImageView
                 android:id="@+id/grid_overlay"
                 android:layout_gravity="center"
-                android:layout_width="36dp"
-                android:layout_height="36dp">
+                android:layout_width="?attr/uiCardOverlaySize"
+                android:layout_height="?attr/uiCardOverlaySize">
             </ImageView>
         </FrameLayout>
         <LinearLayout
@@ -53,7 +53,7 @@
                 android:maxLines="2"
                 android:ellipsize="end"
                 android:textStyle="bold"
-                android:textSize="17sp">
+                android:textSize="?attr/uiCardTitleSize">
             </TextView>
             <TextView
                 android:id="@+id/card_details"
@@ -63,7 +63,7 @@
                 android:maxLines="4"
                 android:ellipsize="end"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp"
+                android:textSize="?attr/uiCardDetailsSize"
                 android:visibility="gone">
             </TextView>
         </LinearLayout>

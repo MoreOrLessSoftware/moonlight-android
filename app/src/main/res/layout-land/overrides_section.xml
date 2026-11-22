@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="?attr/uiSectionPadding"
     android:background="?android:attr/selectableItemBackground">
 
     <!-- Overrides Controls - Horizontal for landscape -->
@@ -21,14 +21,14 @@
             android:id="@+id/perfOverlayButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="44dp"
+            android:minHeight="?attr/uiControlMinHeight"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="6dp"
+            android:padding="?attr/uiControlPadding"
             android:clickable="true"
             android:focusable="true"
             android:background="@drawable/button_border_rounded"
-            android:layout_marginEnd="16dp">
+            android:layout_marginEnd="?attr/uiControlGapWide">
 
             <ImageView
                 android:id="@+id/perfOverlayIcon"
@@ -44,7 +44,7 @@
                 android:maxWidth="200dp"
                 android:layout_height="wrap_content"
                 android:text="Stats overlay: Default"
-                android:textSize="13sp"
+                android:textSize="?attr/uiControlTextSize"
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:layout_marginStart="8dp" />
@@ -56,14 +56,14 @@
             android:id="@+id/codecButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="44dp"
+            android:minHeight="?attr/uiControlMinHeight"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="6dp"
+            android:padding="?attr/uiControlPadding"
             android:clickable="true"
             android:focusable="true"
             android:background="@drawable/button_border_rounded"
-            android:layout_marginEnd="16dp">
+            android:layout_marginEnd="?attr/uiControlGapWide">
 
             <TextView
                 android:id="@+id/codecLabel"
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="120dp"
                 android:text="Codec: Default"
-                android:textSize="13sp"
+                android:textSize="?attr/uiControlTextSize"
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:layout_marginStart="4dp" />
@@ -83,11 +83,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxWidth="600dp"
-            android:minHeight="44dp"
+            android:minHeight="?attr/uiControlMinHeight"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="6dp"
-            android:paddingEnd="20dp"
+            android:padding="?attr/uiControlPadding"
+            android:paddingEnd="?attr/uiControlPaddingEnd"
             android:background="@drawable/button_border_rounded">
 
             <TextView
@@ -95,7 +95,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/bitrate_use_default"
-                android:textSize="13sp"
+                android:textSize="?attr/uiControlTextSize"
                 android:minWidth="130dp"
                 android:focusable="true"
                 android:clickable="true"

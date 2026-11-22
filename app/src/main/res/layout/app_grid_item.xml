@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="180dp"
-    android:layout_height="230dp"
-    android:padding="10dp">
+    android:layout_width="?attr/uiAppItemWidth"
+    android:layout_height="?attr/uiAppItemHeight"
+    android:padding="?attr/uiAppItemPadding">
     <ImageView
         android:id="@+id/grid_image"
         android:cropToPadding="false"
@@ -23,8 +23,8 @@
         android:id="@+id/grid_overlay"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="10dp"
-        android:layout_width="50dp"
-        android:layout_height="50dp">
+        android:layout_width="?attr/uiAppOverlaySize"
+        android:layout_height="?attr/uiAppOverlaySize">
     </ImageView>
     <TextView
         android:id="@+id/grid_text"
@@ -33,7 +33,7 @@
         android:layout_below="@id/grid_overlay"
         android:layout_margin="5dp"
         android:gravity="center"
-        android:textSize="18sp">
+        android:textSize="?attr/uiAppTextSize">
     </TextView>
     <ImageView
         android:id="@+id/settings_indicator"

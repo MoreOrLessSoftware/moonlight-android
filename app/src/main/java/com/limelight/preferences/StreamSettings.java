@@ -7,6 +7,7 @@ import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.app.Activity;
 import android.os.Vibrator;
 import android.preference.CheckBoxPreference;
@@ -157,6 +158,7 @@ public class StreamSettings extends Activity {
         previousPrefs = PreferenceConfiguration.readPreferences(this);
 
         UiHelper.setLocale(this);
+        UiHelper.applyCompactTheme(this);
 
         setContentView(R.layout.activity_stream_settings);
 
@@ -345,6 +347,27 @@ public class StreamSettings extends Activity {
             super.onCreate(savedInstanceState);
 
             addPreferencesFromResource(getArguments().getInt(ARG_PAGE_XML_ID));
+            UiHelper.applyCompactPreferences(getActivity(), getPreferenceScreen());
+
+            // The compact layout applies to these settings too, so show them again with it
+            Preference compactUiPref = findPreference(UiHelper.COMPACT_UI_PREF_STRING);
+            if (compactUiPref != null) {
+                compactUiPref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                    @Override
+                    public boolean onPreferenceChange(Preference preference, Object newValue) {
+                        // Once the new value is saved
+                        new Handler().post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (getActivity() != null) {
+                                    getActivity().recreate();
+                                }
+                            }
+                        });
+                        return true;
+                    }
+                });
+            }
 
             // Each page only has some of these preferences, so removing one that's
             // on another page does nothing.

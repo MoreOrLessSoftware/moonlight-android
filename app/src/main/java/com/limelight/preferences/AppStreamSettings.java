@@ -36,6 +36,7 @@ public class AppStreamSettings extends Activity {
         }
 
         UiHelper.setLocale(this);
+        UiHelper.applyCompactTheme(this);
         setContentView(R.layout.activity_stream_settings);
         setTitle("Settings - " + appName);
 
@@ -155,6 +156,7 @@ public class AppStreamSettings extends Activity {
             super.onCreate(savedInstanceState);
 
             addPreferencesFromResource(R.xml.app_preferences);
+            UiHelper.applyCompactPreferences(getActivity(), getPreferenceScreen());
 
             AppStreamSettings activity = (AppStreamSettings) getActivity();
 

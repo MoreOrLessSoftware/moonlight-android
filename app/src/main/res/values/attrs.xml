@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing of the main screen and its grids. AppTheme sets the normal sizes, and the
+         CompactUi overlay, applied when the compact layout setting is on, the smaller ones. -->
+    <attr name="uiScreenMargin" format="dimension" />
+    <attr name="uiToolbarButtonWidth" format="dimension" />
+    <attr name="uiToolbarButtonHeight" format="dimension" />
+
+    <!-- The Quick Launch and Overrides sections, and the controls in them -->
+    <attr name="uiSectionPadding" format="dimension" />
+    <attr name="uiSectionTitleGap" format="dimension" />
+    <attr name="uiSectionGap" format="dimension" />
+    <attr name="uiControlMinHeight" format="dimension" />
+    <attr name="uiControlPadding" format="dimension" />
+    <attr name="uiControlPaddingEnd" format="dimension" />
+    <attr name="uiControlGap" format="dimension" />
+    <attr name="uiControlGapWide" format="dimension" />
+    <attr name="uiControlTextSize" format="dimension" />
+
+    <!-- App grid items, by grid size. Each item is its box art plus its padding. -->
+    <attr name="uiAppItemWidth" format="dimension" />
+    <attr name="uiAppItemHeight" format="dimension" />
+    <attr name="uiAppItemPadding" format="dimension" />
+    <attr name="uiAppOverlaySize" format="dimension" />
+    <attr name="uiAppTextSize" format="dimension" />
+    <attr name="uiAppSmallItemWidth" format="dimension" />
+    <attr name="uiAppSmallItemHeight" format="dimension" />
+    <attr name="uiAppSmallItemPadding" format="dimension" />
+    <attr name="uiAppSmallOverlaySize" format="dimension" />
+    <attr name="uiAppSmallTextSize" format="dimension" />
+    <attr name="uiCardHeight" format="dimension" />
+    <attr name="uiCardPadding" format="dimension" />
+    <attr name="uiCardInnerPadding" format="dimension" />
+    <attr name="uiCardArtWidth" format="dimension" />
+    <attr name="uiCardArtHeight" format="dimension" />
+    <attr name="uiCardOverlaySize" format="dimension" />
+    <attr name="uiCardTitleSize" format="dimension" />
+    <attr name="uiCardDetailsSize" format="dimension" />
+
+    <!-- PC grid items -->
+    <attr name="uiPcItemPadding" format="dimension" />
+    <attr name="uiPcColumnWidth" format="dimension" />
+    <attr name="uiPcIconSize" format="dimension" />
+    <attr name="uiPcOverlaySize" format="dimension" />
+    <attr name="uiPcOverlayTop" format="dimension" />
+    <attr name="uiPcTextGap" format="dimension" />
+    <attr name="uiPcTextSize" format="dimension" />
+</resources>

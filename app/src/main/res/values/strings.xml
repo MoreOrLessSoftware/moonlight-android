@@ -282,6 +282,8 @@
     <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">UI Settings</string>
+    <string name="title_checkbox_compact_ui">Compact layout</string>
+    <string name="summary_checkbox_compact_ui">Use less space around buttons, app tiles and settings. Meant for phone-sized screens.</string>
     <string name="title_checkbox_enable_pip">Enable Picture-in-Picture observer mode</string>
     <string name="summary_checkbox_enable_pip">Allows the stream to be viewed (but not controlled) while multitasking</string>
     <string name="title_language_list">Language</string>

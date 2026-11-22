@@ -20,6 +20,121 @@
         <!-- All customizations that are NOT specific to a particular API-level can go here. -->
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+
+        <!-- Normal spacing, see attrs.xml -->
+        <item name="uiScreenMargin">16dp</item>
+        <item name="uiToolbarButtonWidth">70dp</item>
+        <item name="uiToolbarButtonHeight">65dp</item>
+        <item name="uiSectionPadding">12dp</item>
+        <item name="uiSectionTitleGap">8dp</item>
+        <item name="uiSectionGap">10dp</item>
+        <item name="uiControlMinHeight">44dp</item>
+        <item name="uiControlPadding">6dp</item>
+        <item name="uiControlPaddingEnd">20dp</item>
+        <item name="uiControlGap">8dp</item>
+        <item name="uiControlGapWide">16dp</item>
+        <item name="uiControlTextSize">13sp</item>
+        <item name="uiAppItemWidth">180dp</item>
+        <item name="uiAppItemHeight">230dp</item>
+        <item name="uiAppItemPadding">10dp</item>
+        <item name="uiAppOverlaySize">50dp</item>
+        <item name="uiAppTextSize">18sp</item>
+        <item name="uiAppSmallItemWidth">135dp</item>
+        <item name="uiAppSmallItemHeight">173dp</item>
+        <item name="uiAppSmallItemPadding">8dp</item>
+        <item name="uiAppSmallOverlaySize">38dp</item>
+        <item name="uiAppSmallTextSize">15sp</item>
+        <!-- The card's box art inside both paddings -->
+        <item name="uiCardHeight">147dp</item>
+        <item name="uiCardPadding">6dp</item>
+        <item name="uiCardInnerPadding">6dp</item>
+        <item name="uiCardArtWidth">96dp</item>
+        <item name="uiCardArtHeight">123dp</item>
+        <item name="uiCardOverlaySize">36dp</item>
+        <item name="uiCardTitleSize">17sp</item>
+        <item name="uiCardDetailsSize">13sp</item>
+        <item name="uiPcItemPadding">20dp</item>
+        <item name="uiPcColumnWidth">160dp</item>
+        <item name="uiPcIconSize">125dp</item>
+        <item name="uiPcOverlaySize">50dp</item>
+        <item name="uiPcOverlayTop">28dp</item>
+        <item name="uiPcTextGap">10dp</item>
+        <item name="uiPcTextSize">18sp</item>
+    </style>
+
+    <!-- Applied over AppTheme when the compact layout setting is on -->
+    <style name="CompactUi">
+        <item name="uiScreenMargin">8dp</item>
+        <item name="uiToolbarButtonWidth">56dp</item>
+        <item name="uiToolbarButtonHeight">52dp</item>
+        <item name="uiSectionPadding">6dp</item>
+        <item name="uiSectionTitleGap">4dp</item>
+        <item name="uiSectionGap">4dp</item>
+        <item name="uiControlMinHeight">36dp</item>
+        <item name="uiControlPadding">4dp</item>
+        <item name="uiControlPaddingEnd">12dp</item>
+        <item name="uiControlGap">4dp</item>
+        <item name="uiControlGapWide">8dp</item>
+        <item name="uiControlTextSize">12sp</item>
+        <!-- Box art about 85% of the normal size -->
+        <item name="uiAppItemWidth">146dp</item>
+        <item name="uiAppItemHeight">188dp</item>
+        <item name="uiAppItemPadding">5dp</item>
+        <item name="uiAppOverlaySize">42dp</item>
+        <item name="uiAppTextSize">15sp</item>
+        <item name="uiAppSmallItemWidth">109dp</item>
+        <item name="uiAppSmallItemHeight">141dp</item>
+        <item name="uiAppSmallItemPadding">4dp</item>
+        <item name="uiAppSmallOverlaySize">32dp</item>
+        <item name="uiAppSmallTextSize">13sp</item>
+        <!-- The art's height inside both paddings -->
+        <item name="uiCardHeight">119dp</item>
+        <item name="uiCardPadding">3dp</item>
+        <item name="uiCardInnerPadding">4dp</item>
+        <item name="uiCardArtWidth">82dp</item>
+        <item name="uiCardArtHeight">105dp</item>
+        <item name="uiCardOverlaySize">30dp</item>
+        <item name="uiCardTitleSize">15sp</item>
+        <item name="uiCardDetailsSize">12sp</item>
+        <item name="uiPcItemPadding">10dp</item>
+        <!-- The icon and its padding -->
+        <item name="uiPcColumnWidth">120dp</item>
+        <item name="uiPcIconSize">100dp</item>
+        <item name="uiPcOverlaySize">40dp</item>
+        <item name="uiPcOverlayTop">22dp</item>
+        <item name="uiPcTextGap">6dp</item>
+        <item name="uiPcTextSize">15sp</item>
+        <item name="android:alertDialogTheme">@style/CompactDialog</item>
+    </style>
+
+    <!-- Dialogs in the compact layout: smaller text, shorter list rows and less padding -->
+    <style name="CompactDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <!-- The padding around the title, list rows and message -->
+        <item name="android:dialogPreferredPadding">16dp</item>
+        <!-- Single and multiple choice rows, and plain list rows -->
+        <item name="android:listPreferredItemHeightSmall">40dp</item>
+        <item name="android:textAppearanceMedium">@style/CompactDialogText</item>
+        <item name="android:textAppearanceListItemSmall">@style/CompactDialogListItemText</item>
+        <item name="android:windowTitleStyle">@style/CompactDialogTitle</item>
+    </style>
+
+    <style name="CompactDialogText" parent="@android:style/TextAppearance.Material.Medium">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="CompactDialogListItemText" parent="@android:style/TextAppearance.Material.Subhead">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Like the platform's Material dialog title, which isn't public to inherit from -->
+    <style name="CompactDialogTitle">
+        <item name="android:maxLines">1</item>
+        <item name="android:scrollHorizontally">true</item>
+        <item name="android:textAppearance">@style/CompactDialogTitleText</item>
+    </style>
+
+    <style name="CompactDialogTitleText" parent="@android:style/TextAppearance.Material.DialogWindowTitle">
+        <item name="android:textSize">17sp</item>
     </style>
 
     <style name="StreamBaseTheme" parent="AppBaseTheme">

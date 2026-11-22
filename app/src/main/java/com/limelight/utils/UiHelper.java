@@ -13,6 +13,10 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.LocaleList;
+import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
+import android.preference.PreferenceManager;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.ViewGroup;
@@ -175,6 +179,46 @@ public class UiHelper {
             });
 
             requestApplyInsetsWhenAttached(view);
+        }
+    }
+
+    // The setting for less space around the controls, for small screens
+    public static final String COMPACT_UI_PREF_STRING = "checkbox_compact_ui";
+
+    public static boolean isCompactUi(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(COMPACT_UI_PREF_STRING, false);
+    }
+
+    // Applies the compact layout's sizes over the activity's theme when the setting is on.
+    // Call this before setContentView(). Returns whether it was applied, so the activity
+    // can recreate itself if the setting changes.
+    public static boolean applyCompactTheme(Activity activity) {
+        boolean compact = isCompactUi(activity);
+        if (compact) {
+            activity.getTheme().applyStyle(R.style.CompactUi, true);
+        }
+        return compact;
+    }
+
+    // Gives settings the compact layout's rows and headings when the setting is on.
+    // Call this after adding the settings and before their list is shown.
+    public static void applyCompactPreferences(Context context, PreferenceGroup group) {
+        if (!isCompactUi(context)) {
+            return;
+        }
+
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference pref = group.getPreference(i);
+            if (pref instanceof PreferenceCategory) {
+                pref.setLayoutResource(R.layout.preference_category_compact);
+            }
+            else {
+                pref.setLayoutResource(R.layout.preference_compact);
+            }
+
+            if (pref instanceof PreferenceGroup) {
+                applyCompactPreferences(context, (PreferenceGroup) pref);
+            }
         }
     }
 
