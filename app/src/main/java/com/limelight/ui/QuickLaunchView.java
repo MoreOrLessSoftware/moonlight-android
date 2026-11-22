@@ -69,6 +69,12 @@ public class QuickLaunchView {
         this.quickLaunchManager = QuickLaunchManager.getInstance(activity);
         this.callback = callback;
 
+        // The compact layout leaves out the section's title
+        View title = quickLaunchSection.findViewById(R.id.quickLaunchTitle);
+        if (title != null && UiHelper.isCompactUi(activity)) {
+            title.setVisibility(View.GONE);
+        }
+
         // Set up running status listener
         this.quickLaunchManager.setRunningStatusListener(new QuickLaunchManager.RunningStatusListener() {
             @Override
