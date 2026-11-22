@@ -68,7 +68,6 @@
             <TextView
                 android:id="@+id/perfOverlayLabel"
                 style="@style/OverrideButtonLabel"
-                android:maxWidth="200dp"
                 android:text="Stats: Default" />
 
         </LinearLayout>
