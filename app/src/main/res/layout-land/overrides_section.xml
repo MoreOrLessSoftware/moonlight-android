@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Overrides Section Layout - Landscape, all in one row. Tapping resolution, frame rate,
-     codec or stats moves to the next option and holding it opens its dialog; tapping bitrate
-     opens its dialog. -->
+<!-- Overrides Section Layout - Landscape, as many to a row as fit. Tapping resolution,
+     frame rate, codec or stats moves to the next option and holding it opens its dialog;
+     tapping bitrate opens its dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/overridesSection"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -10,11 +11,10 @@
     android:padding="?attr/uiSectionPadding"
     android:background="?android:attr/selectableItemBackground">
 
-    <LinearLayout
+    <com.limelight.ui.FlowLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        app:lineSpacing="?attr/uiControlGap">
 
         <LinearLayout
             android:id="@+id/resolutionButton"
@@ -73,12 +73,6 @@
 
         </LinearLayout>
 
-        <!-- Spacer to absorb extra space -->
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-    </LinearLayout>
+    </com.limelight.ui.FlowLayout>
 
 </LinearLayout>

@@ -45,4 +45,10 @@
     <attr name="uiPcOverlayTop" format="dimension" />
     <attr name="uiPcTextGap" format="dimension" />
     <attr name="uiPcTextSize" format="dimension" />
+
+    <!-- com.limelight.ui.FlowLayout -->
+    <declare-styleable name="FlowLayout">
+        <!-- The space between rows -->
+        <attr name="lineSpacing" format="dimension" />
+    </declare-styleable>
 </resources>

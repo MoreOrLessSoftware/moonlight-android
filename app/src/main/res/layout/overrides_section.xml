@@ -2,6 +2,7 @@
 <!-- Overrides Section Layout - Portrait. Tapping resolution, frame rate, codec or stats
      moves to the next option and holding it opens its dialog; tapping bitrate opens its dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/overridesSection"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,12 +10,11 @@
     android:padding="?attr/uiSectionPadding"
     android:background="?android:attr/selectableItemBackground">
 
-    <!-- Resolution, frame rate and codec -->
-    <LinearLayout
+    <!-- As many to a row as fit -->
+    <com.limelight.ui.FlowLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="?attr/uiControlGap">
+        app:lineSpacing="?attr/uiControlGap">
 
         <LinearLayout
             android:id="@+id/resolutionButton"
@@ -40,7 +40,8 @@
 
         <LinearLayout
             android:id="@+id/codecButton"
-            style="@style/OverrideButton">
+            style="@style/OverrideButton"
+            android:layout_marginEnd="?attr/uiControlGap">
 
             <TextView
                 android:id="@+id/codecLabel"
@@ -48,14 +49,6 @@
                 android:text="HEVC" />
 
         </LinearLayout>
-
-    </LinearLayout>
-
-    <!-- Bitrate and stats overlay -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
 
         <LinearLayout
             android:id="@+id/bitrateButton"
@@ -80,6 +73,6 @@
 
         </LinearLayout>
 
-    </LinearLayout>
+    </com.limelight.ui.FlowLayout>
 
 </LinearLayout>
