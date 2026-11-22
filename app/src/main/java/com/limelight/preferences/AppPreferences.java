@@ -12,7 +12,10 @@ public class AppPreferences {
     private static final String PREF_BITRATE_OVERRIDE = "bitrate_override"; // Global bitrate override
     private static final String PREF_PERF_OVERLAY_OVERRIDE = "perf_overlay_override"; // Global performance overlay override
     private static final String PREF_CODEC_OVERRIDE = "codec_override"; // Global codec override
+    private static final String PREF_RESOLUTION_OVERRIDE = "resolution_override"; // Global resolution override, like 1920x1080
+    private static final String PREF_FPS_OVERRIDE = "fps_override"; // Global frame rate override
     private static final String PREF_OVERRIDES_ENABLED = "overrides_enabled"; // Whether overrides section is enabled
+    private static final String PREF_OVERRIDES_PARTIAL = "overrides_partial"; // Whether only codec, bitrate and stats overrides apply
 
     public static class AppSettings {
         public String resolution;
@@ -266,6 +269,25 @@ public class AppPreferences {
         boolean overridesEnabled = defaultPrefs.getBoolean(PREF_OVERRIDES_ENABLED, false);
 
         if (overridesEnabled) {
+            // Apply global resolution and frame rate overrides, unless only the others are on
+            boolean partial = defaultPrefs.getBoolean(PREF_OVERRIDES_PARTIAL, false);
+            String resolutionOverride = partial ? null : defaultPrefs.getString(PREF_RESOLUTION_OVERRIDE, null);
+            if (resolutionOverride != null) {
+                try {
+                    int width = PreferenceConfiguration.getWidthFromResolutionString(resolutionOverride);
+                    int height = PreferenceConfiguration.getHeightFromResolutionString(resolutionOverride);
+                    if (width > 0 && height > 0) {
+                        config.width = width;
+                        config.height = height;
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
+            int fpsOverride = partial ? 0 : PreferenceHelp.parsePositiveInt(defaultPrefs.getString(PREF_FPS_OVERRIDE, ""));
+            if (fpsOverride > 0) {
+                config.fps = fpsOverride;
+            }
+
             // Apply global bitrate override
             int bitrateOverride = defaultPrefs.getInt(PREF_BITRATE_OVERRIDE, 0);
             if (bitrateOverride > 0) {
@@ -294,7 +316,7 @@ public class AppPreferences {
             }
             // If perfOverlayOverride == 0, keep the config value as is (use default)
 
-            // Apply global codec override: 0 = default, 1 = HEVC, 2 = AV1, 3 = PyroWave
+            // Apply global codec override: 1 = HEVC, 2 = AV1, 3 = PyroWave (0 was the settings' codec)
             int codecOverride = defaultPrefs.getInt(PREF_CODEC_OVERRIDE, 0);
             if (codecOverride == 1) {
                 config.videoFormat = PreferenceConfiguration.FormatOption.FORCE_HEVC;

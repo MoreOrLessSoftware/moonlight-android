@@ -242,6 +242,11 @@ public class SeekBarPreference extends DialogPreference
         }
     }
 
+    // Opens this setting's dialog, for a setting that's offered somewhere other than a settings list
+    public void showSelector() {
+        onClick();
+    }
+
     private int getRecommendedBitrate() {
         return recommendedBitrateProvider != null ?
                 recommendedBitrateProvider.getRecommendedBitrate() :

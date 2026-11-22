@@ -149,6 +149,30 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
+    <!-- A button in the main screen's overrides section, and its label -->
+    <style name="OverrideButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">?attr/uiControlMinHeight</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">?attr/uiControlPadding</item>
+        <item name="android:clickable">true</item>
+        <item name="android:longClickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/button_border_rounded</item>
+    </style>
+
+    <style name="OverrideButtonLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:textSize">?attr/uiControlTextSize</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
     <!-- A tab in the settings page bar -->
     <style name="SettingsTab">
         <item name="android:layout_width">0dp</item>

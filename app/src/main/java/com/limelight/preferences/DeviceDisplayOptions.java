@@ -1,0 +1,159 @@
+package com.limelight.preferences;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Build;
+import android.util.DisplayMetrics;
+import android.view.Display;
+import android.view.DisplayCutout;
+import android.view.WindowInsets;
+
+import com.limelight.R;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+// The resolutions and frame rates this device's display offers, by value with their
+// names. These are the resolution and frame rate lists until they're edited.
+class DeviceDisplayOptions {
+    // The resolutions the display supports, plus each one with any cutout's insets removed
+    static Map<String, CharSequence> getResolutions(Activity activity) {
+        Map<String, CharSequence> resolutions = new LinkedHashMap<>();
+        Display display = activity.getWindowManager().getDefaultDisplay();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            // Add a native resolution with any insets included for users that don't want content
+            // behind the notch of their display
+            boolean hasInsets = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                DisplayCutout cutout = getCutout(activity, display);
+                if (cutout != null) {
+                    int widthInsets = cutout.getSafeInsetLeft() + cutout.getSafeInsetRight();
+                    int heightInsets = cutout.getSafeInsetBottom() + cutout.getSafeInsetTop();
+
+                    if (widthInsets != 0 || heightInsets != 0) {
+                        DisplayMetrics metrics = new DisplayMetrics();
+                        display.getRealMetrics(metrics);
+
+                        int width = Math.max(metrics.widthPixels - widthInsets, metrics.heightPixels - heightInsets);
+                        int height = Math.min(metrics.widthPixels - widthInsets, metrics.heightPixels - heightInsets);
+
+                        addNativeResolutions(activity, resolutions, width, height, false);
+                        hasInsets = true;
+                    }
+                }
+            }
+
+            for (Display.Mode candidate : display.getSupportedModes()) {
+                // Some devices report their dimensions in the portrait orientation
+                // where height > width. Normalize these to the conventional width > height
+                // arrangement before we process them.
+                int width = Math.max(candidate.getPhysicalWidth(), candidate.getPhysicalHeight());
+                int height = Math.min(candidate.getPhysicalWidth(), candidate.getPhysicalHeight());
+                addNativeResolutions(activity, resolutions, width, height, hasInsets);
+            }
+        }
+
+        // Before Android 6, or if the display reports no modes, use its current size.
+        // We can get the true metrics via the getRealMetrics() function (unlike the lies
+        // that getWidth() and getHeight() tell to us).
+        if (resolutions.isEmpty()) {
+            DisplayMetrics metrics = new DisplayMetrics();
+            display.getRealMetrics(metrics);
+            int width = Math.max(metrics.widthPixels, metrics.heightPixels);
+            int height = Math.min(metrics.widthPixels, metrics.heightPixels);
+            addNativeResolutions(activity, resolutions, width, height, false);
+        }
+
+        return resolutions;
+    }
+
+    // The refresh rates the display supports, and half of each one above 60 Hz
+    @SuppressWarnings("deprecation")
+    static Map<String, CharSequence> getFrameRates(Activity activity) {
+        Map<String, CharSequence> frameRates = new LinkedHashMap<>();
+        Display display = activity.getWindowManager().getDefaultDisplay();
+
+        addRefreshRate(activity, frameRates, display.getRefreshRate());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            for (Display.Mode mode : display.getSupportedModes()) {
+                addRefreshRate(activity, frameRates, mode.getRefreshRate());
+            }
+        }
+        else {
+            for (float refreshRate : display.getSupportedRefreshRates()) {
+                addRefreshRate(activity, frameRates, refreshRate);
+            }
+        }
+
+        // In case the display reports no usable rate at all
+        if (frameRates.isEmpty()) {
+            addFrameRate(activity, frameRates, 60);
+        }
+
+        return frameRates;
+    }
+
+    private static DisplayCutout getCutout(Activity activity, Display display) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Use the much nicer Display.getCutout() API on Android 10+
+            return display.getCutout();
+        }
+
+        // Android 9 only: the window's insets, once it's attached, or the ones the
+        // settings saw when they were opened
+        WindowInsets insets = activity.getWindow().getDecorView().getRootWindowInsets();
+        if (insets != null && insets.getDisplayCutout() != null) {
+            return insets.getDisplayCutout();
+        }
+        return StreamSettings.displayCutoutP;
+    }
+
+    private static void addNativeResolution(Context context, Map<String, CharSequence> resolutions,
+                                            int nativeWidth, int nativeHeight, boolean insetsRemoved, boolean portrait) {
+        String newName = context.getString(insetsRemoved ?
+                R.string.resolution_prefix_native_fullscreen :
+                R.string.resolution_prefix_native);
+
+        if (PreferenceConfiguration.isSquarishScreen(nativeWidth, nativeHeight)) {
+            // These names come in parentheses, which would nest inside the entry's own
+            String orientation = context.getString(portrait ?
+                    R.string.resolution_prefix_native_portrait :
+                    R.string.resolution_prefix_native_landscape).replaceAll("^\\s*\\(|\\)\\s*$", "");
+            newName += ", " + orientation;
+        }
+
+        String newValue = nativeWidth + "x" + nativeHeight;
+        if (!resolutions.containsKey(newValue)) {
+            resolutions.put(newValue, ResolutionListPreference.getEntryName(newValue, newName));
+        }
+    }
+
+    private static void addNativeResolutions(Context context, Map<String, CharSequence> resolutions,
+                                             int nativeWidth, int nativeHeight, boolean insetsRemoved) {
+        if (PreferenceConfiguration.isSquarishScreen(nativeWidth, nativeHeight)) {
+            addNativeResolution(context, resolutions, nativeHeight, nativeWidth, insetsRemoved, true);
+        }
+        addNativeResolution(context, resolutions, nativeWidth, nativeHeight, insetsRemoved, false);
+    }
+
+    private static void addFrameRate(Context context, Map<String, CharSequence> frameRates, int frameRate) {
+        if (frameRate <= 0) {
+            return;
+        }
+
+        String value = Integer.toString(frameRate);
+        if (!frameRates.containsKey(value)) {
+            frameRates.put(value, FpsListPreference.getEntryName(context, value));
+        }
+    }
+
+    // A refresh rate, and half of it above 60 Hz for streaming at every other refresh
+    private static void addRefreshRate(Context context, Map<String, CharSequence> frameRates, float refreshRate) {
+        int rounded = Math.round(refreshRate);
+        addFrameRate(context, frameRates, rounded);
+        if (rounded > 60) {
+            addFrameRate(context, frameRates, Math.round(refreshRate / 2));
+        }
+    }
+}

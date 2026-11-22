@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The overrides on the main screen that open the same dialogs as their settings.
+     OverridePreferencesFragment holds these without showing them. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:seekbar="http://schemas.moonlight-stream.com/apk/res/seekbar">
+    <com.limelight.preferences.ResolutionListPreference
+        android:key="resolution_override"
+        android:title="@string/title_resolution_list"
+        android:entries="@array/resolution_names"
+        android:entryValues="@array/resolution_values" />
+    <com.limelight.preferences.FpsListPreference
+        android:key="fps_override"
+        android:title="@string/title_fps_list"
+        android:entries="@array/fps_names"
+        android:entryValues="@array/fps_values" />
+    <com.limelight.preferences.SeekBarPreference
+        android:key="bitrate_override"
+        android:dialogMessage="@string/summary_seekbar_bitrate"
+        seekbar:min="1000"
+        android:max="150000"
+        seekbar:step="1000"
+        seekbar:keyStep="1000"
+        seekbar:divisor="1000"
+        seekbar:custom="true"
+        seekbar:recommendedBitrate="true"
+        android:text="@string/suffix_seekbar_bitrate_mbps"
+        android:title="@string/title_seekbar_bitrate" />
+</PreferenceScreen>

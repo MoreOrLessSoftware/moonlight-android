@@ -41,6 +41,9 @@ public abstract class CustomValueListPreference extends HelpListPreference {
     // list can be edited from its dialog, and an edited list is saved beside the setting.
     private Map<String, CharSequence> deviceEntries;
 
+    // Where an edited list is saved, if not beside this setting
+    private String listKey;
+
     // Takes a custom value once it has been entered
     private interface CustomValueListener {
         void onCustomValue(String value);
@@ -175,7 +178,31 @@ public abstract class CustomValueListPreference extends HelpListPreference {
     }
 
     private String getListKey() {
-        return getKey() + "_options";
+        return listKey != null ? listKey : getKey() + "_options";
+    }
+
+    // Shares another setting's edited list, like an override sharing the setting it overrides
+    public void setListKey(String settingKey) {
+        listKey = settingKey + "_options";
+    }
+
+    // Opens this setting's dialog, for a setting that's offered somewhere other than a settings list
+    public void showSelector() {
+        onClick();
+    }
+
+    // Picks the entry after the current one, after the last going back to the first
+    public void selectNextValue() {
+        CharSequence[] values = getEntryValues();
+        if (values == null || values.length == 0) {
+            return;
+        }
+
+        int next = (findIndexOfValue(getValue()) + 1) % values.length;
+        String value = values[next].toString();
+        if (callChangeListener(value)) {
+            setValue(value);
+        }
     }
 
     // The edited list, or null if it hasn't been edited

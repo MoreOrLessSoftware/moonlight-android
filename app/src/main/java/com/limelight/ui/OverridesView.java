@@ -2,76 +2,118 @@ package com.limelight.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.FragmentManager;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
-import android.text.InputType;
-import android.view.KeyEvent;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.limelight.R;
+import com.limelight.preferences.OverridePreferencesFragment;
 
+// The overrides section of the main screen. Tapping resolution, frame rate, codec or stats
+// moves to its next option and holding it opens its dialog; tapping bitrate opens its dialog.
+// Resolution, frame rate and bitrate open the same dialogs as their settings.
 public class OverridesView {
-    public static final String PREF_BITRATE_OVERRIDE = "bitrate_override";
     public static final String PREF_PERF_OVERLAY_OVERRIDE = "perf_overlay_override";
     public static final String PREF_OVERRIDES_ENABLED = "overrides_enabled";
-    public static final String PREF_CODEC_OVERRIDE = "codec_override";
-    // Bitrate remembered for each codec, suffixed with the codec index
+    // With the overrides on, whether only codec, bitrate and stats apply, leaving the
+    // resolution and frame rate to the settings
+    public static final String PREF_OVERRIDES_PARTIAL = "overrides_partial";
+    // Bitrate remembered for each codec, suffixed with the codec override
     private static final String PREF_BITRATE_OVERRIDE_PREFIX = "bitrate_override_codec_";
-    // Indexed by the codec override value: 0 = default, 1 = HEVC, 2 = AV1, 3 = PyroWave
-    private static final String[] CODEC_LABELS = {"Default", "HEVC", "AV1", "PyroWave"};
-    private static final int BITRATE_STEP = 10000; // 10 Mbps steps in kbps
-    private static final int SEEKBAR_MAX = 50; // 50 steps * 10 Mbps = 500 Mbps max
-    private static final int MAX_BITRATE_MBPS = 2500; // Typed in the dialog, beyond the slider's range
+    // Indexed by the codec override: 1 = HEVC, 2 = AV1, 3 = PyroWave
+    private static final String[] CODEC_LABELS = {null, "HEVC", "AV1", "PyroWave"};
 
     private final Activity activity;
     private final LinearLayout overridesSection;
-    private final SeekBar bitrateOverrideSeekBar;
-    private final TextView bitrateOverrideValue;
     private final View perfOverlayButton;
-    private final ImageView perfOverlayIcon;
     private final TextView perfOverlayLabel;
     private final View codecButton;
     private final TextView codecLabel;
+    private final View resolutionButton;
+    private final TextView resolutionLabel;
+    private final View fpsButton;
+    private final TextView fpsLabel;
+    private final View bitrateButton;
+    private final TextView bitrateLabel;
     private ImageView overridesToggleButton;
     private final SharedPreferences preferences;
-    private boolean isSliderAdjustmentMode = false;
+    private final OverridePreferencesFragment overridePreferences;
 
     public OverridesView(Activity activity) {
         this.activity = activity;
         this.preferences = PreferenceManager.getDefaultSharedPreferences(activity);
 
-        // Find views
         this.overridesSection = activity.findViewById(R.id.overridesSection);
-        this.bitrateOverrideSeekBar = activity.findViewById(R.id.bitrateOverrideSeekBar);
-        this.bitrateOverrideValue = activity.findViewById(R.id.bitrateOverrideValue);
         this.perfOverlayButton = activity.findViewById(R.id.perfOverlayButton);
-        this.perfOverlayIcon = activity.findViewById(R.id.perfOverlayIcon);
         this.perfOverlayLabel = activity.findViewById(R.id.perfOverlayLabel);
         this.codecButton = activity.findViewById(R.id.codecButton);
         this.codecLabel = activity.findViewById(R.id.codecLabel);
+        this.resolutionButton = activity.findViewById(R.id.resolutionButton);
+        this.resolutionLabel = activity.findViewById(R.id.resolutionLabel);
+        this.fpsButton = activity.findViewById(R.id.fpsButton);
+        this.fpsLabel = activity.findViewById(R.id.fpsLabel);
+        this.bitrateButton = activity.findViewById(R.id.bitrateButton);
+        this.bitrateLabel = activity.findViewById(R.id.bitrateLabel);
 
-        initializeBitrateOverride();
-        initializePerfOverlayButton();
-        initializeCodecButton();
+        // The overrides have no default, so they start from the settings
+        OverridePreferencesFragment.setInitialValues(activity);
+        this.overridePreferences = attachOverridePreferences();
+
+        initializeButtons();
+        updateLabels();
 
         // Set initial visibility based on preference (default to disabled/hidden)
         updateOverridesSectionVisibility();
     }
 
-    public void toggleOverridesEnabled() {
-        boolean currentlyEnabled = preferences.getBoolean(PREF_OVERRIDES_ENABLED, false);
-        boolean newEnabled = !currentlyEnabled;
+    // The hidden fragment holding the overrides that open their settings' dialogs. The
+    // views are rebuilt on rotation, but the fragment stays, and is restored with the activity.
+    private OverridePreferencesFragment attachOverridePreferences() {
+        FragmentManager fragmentManager = activity.getFragmentManager();
+        OverridePreferencesFragment fragment =
+                (OverridePreferencesFragment) fragmentManager.findFragmentByTag(OverridePreferencesFragment.TAG);
+        if (fragment == null) {
+            fragment = new OverridePreferencesFragment();
+            fragmentManager.beginTransaction()
+                    .add(android.R.id.content, fragment, OverridePreferencesFragment.TAG)
+                    .commitAllowingStateLoss();
+            fragmentManager.executePendingTransactions();
+        }
 
-        preferences.edit()
-            .putBoolean(PREF_OVERRIDES_ENABLED, newEnabled)
-            .apply();
+        fragment.setListener(new OverridePreferencesFragment.Listener() {
+            @Override
+            public void onOverrideChanged() {
+                updateLabels();
+            }
+        });
+        return fragment;
+    }
+
+    private boolean isPartial() {
+        return preferences.getBoolean(PREF_OVERRIDES_PARTIAL, false);
+    }
+
+    // Moves from off to all the overrides, then to just codec, bitrate and stats, then off
+    public void toggleOverridesEnabled() {
+        boolean enabled = isOverridesEnabled();
+        boolean partial = isPartial();
+
+        SharedPreferences.Editor editor = preferences.edit();
+        if (!enabled) {
+            editor.putBoolean(PREF_OVERRIDES_ENABLED, true).putBoolean(PREF_OVERRIDES_PARTIAL, false);
+        }
+        else if (!partial) {
+            editor.putBoolean(PREF_OVERRIDES_PARTIAL, true);
+        }
+        else {
+            editor.putBoolean(PREF_OVERRIDES_ENABLED, false).putBoolean(PREF_OVERRIDES_PARTIAL, false);
+        }
+        editor.apply();
 
         updateOverridesSectionVisibility();
     }
@@ -81,8 +123,16 @@ public class OverridesView {
             return;
         }
 
-        boolean enabled = preferences.getBoolean(PREF_OVERRIDES_ENABLED, false);
-        overridesSection.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        overridesSection.setVisibility(isOverridesEnabled() ? View.VISIBLE : View.GONE);
+
+        // Without the resolution and frame rate overrides, their buttons are hidden
+        int resolutionVisibility = isPartial() ? View.GONE : View.VISIBLE;
+        if (resolutionButton != null) {
+            resolutionButton.setVisibility(resolutionVisibility);
+        }
+        if (fpsButton != null) {
+            fpsButton.setVisibility(resolutionVisibility);
+        }
     }
 
     public boolean isOverridesEnabled() {
@@ -108,244 +158,106 @@ public class OverridesView {
             return;
         }
 
-        boolean enabled = preferences.getBoolean(PREF_OVERRIDES_ENABLED, false);
-        if (enabled) {
-            overridesToggleButton.setImageResource(R.drawable.ic_overrides_enabled);
-        } else {
+        if (!isOverridesEnabled()) {
             overridesToggleButton.setImageResource(R.drawable.ic_overrides);
         }
+        else if (isPartial()) {
+            overridesToggleButton.setImageResource(R.drawable.ic_overrides_partial);
+        }
+        else {
+            overridesToggleButton.setImageResource(R.drawable.ic_overrides_enabled);
+        }
     }
 
-    private void initializeBitrateOverride() {
-        if (bitrateOverrideSeekBar == null || bitrateOverrideValue == null) {
+    // Tapping runs the first action and holding the second
+    private static void setActions(View button, final Runnable onTap, final Runnable onHold) {
+        if (button == null) {
             return;
         }
 
-        // Set up seekbar range
-        bitrateOverrideSeekBar.setMax(SEEKBAR_MAX);
-
-        // Load saved value (0 means "Use Default")
-        int savedBitrate = preferences.getInt(PREF_BITRATE_OVERRIDE, 0);
-
-        // Slider position 0 = "Use Default", 1+ = (position * BITRATE_STEP) kbps
-        showBitrate(savedBitrate);
-
-        // Set up click listener on label to show custom input dialog
-        bitrateOverrideValue.setClickable(true);
-        bitrateOverrideValue.setOnClickListener(new View.OnClickListener() {
+        button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showBitrateInputDialog();
+                onTap.run();
             }
         });
-
-        // Reset adjustment mode when focus is lost
-        bitrateOverrideSeekBar.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                if (!hasFocus) {
-                    isSliderAdjustmentMode = false;
-                }
-            }
-        });
-
-        // Set up seekbar listener
-        bitrateOverrideSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                updateBitrateLabel(progress);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-                // Not needed
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-                // Save the value when user stops dragging
-                int progress = seekBar.getProgress();
-                int bitrateKbps = progress == 0 ? 0 : progress * BITRATE_STEP;
-
-                preferences.edit()
-                    .putInt(PREF_BITRATE_OVERRIDE, bitrateKbps)
-                    .apply();
-            }
-        });
-
-        // Handle gamepad/keyboard navigation to use 5 Mbps steps
-        bitrateOverrideSeekBar.setOnKeyListener(new View.OnKeyListener() {
-            @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event) {
-                // Toggle adjustment mode when select button is pressed
-                if (keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
-                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                        isSliderAdjustmentMode = !isSliderAdjustmentMode;
-                        // Could show visual feedback here (e.g., toast or highlight)
-                        return true; // Consume the event
-                    }
+        if (onHold != null) {
+            button.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    onHold.run();
                     return true;
                 }
-
-                if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    boolean isDpadLeftRight = (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT);
-
-                    // Handle d-pad left/right based on adjustment mode
-                    if (isDpadLeftRight) {
-                        if (!isSliderAdjustmentMode) {
-                            // Not in adjustment mode - move focus
-                            View nextView = keyCode == KeyEvent.KEYCODE_DPAD_LEFT
-                                ? v.focusSearch(View.FOCUS_LEFT)
-                                : v.focusSearch(View.FOCUS_RIGHT);
-                            if (nextView != null) {
-                                nextView.requestFocus();
-                            }
-                            return true; // Consume event to prevent SeekBar from handling
-                        }
-                        // In adjustment mode - adjust slider (handled below)
-                    }
-
-                    int currentProgress = bitrateOverrideSeekBar.getProgress();
-                    int newProgress = currentProgress;
-
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_MINUS) {
-                        // Decrease by 1 step (5 Mbps)
-                        newProgress = Math.max(0, currentProgress - 1);
-                    } else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_PLUS || keyCode == KeyEvent.KEYCODE_EQUALS) {
-                        // Increase by 1 step (5 Mbps)
-                        newProgress = Math.min(SEEKBAR_MAX, currentProgress + 1);
-                    } else {
-                        return false; // Let other keys be handled normally
-                    }
-
-                    if (newProgress != currentProgress) {
-                        bitrateOverrideSeekBar.setProgress(newProgress);
-                        updateBitrateLabel(newProgress);
-
-                        // Save the value immediately
-                        int bitrateKbps = newProgress == 0 ? 0 : newProgress * BITRATE_STEP;
-                        preferences.edit()
-                            .putInt(PREF_BITRATE_OVERRIDE, bitrateKbps)
-                            .apply();
-                    }
-
-                    // If in adjustment mode and d-pad left/right, always consume to keep focus
-                    if (isSliderAdjustmentMode && isDpadLeftRight) {
-                        return true;
-                    }
-
-                    // For keyboard keys, only consume if value changed
-                    return newProgress != currentProgress;
-                }
-                return false;
-            }
-        });
-    }
-
-    private void updateBitrateLabel(int seekBarPosition) {
-        if (bitrateOverrideValue == null) {
-            return;
-        }
-
-        if (seekBarPosition == 0) {
-            bitrateOverrideValue.setText(R.string.bitrate_use_default);
-        } else {
-            int bitrateMbps = seekBarPosition * (BITRATE_STEP / 1000);
-            bitrateOverrideValue.setText(String.format("Bitrate: %d Mbps", bitrateMbps));
+            });
         }
     }
 
-    private void showBitrateInputDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-        builder.setTitle("Set Bitrate Override");
-        builder.setMessage("Enter bitrate in Mbps (0 for default, max " + MAX_BITRATE_MBPS + ")");
-
-        final EditText input = new EditText(activity);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-
-        // Pre-fill with current value
-        int currentBitrate = preferences.getInt(PREF_BITRATE_OVERRIDE, 0);
-        if (currentBitrate > 0) {
-            input.setText(String.valueOf(currentBitrate / 1000)); // Convert kbps to Mbps
-        }
-
-        // Wrap EditText in a container with padding
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (20 * activity.getResources().getDisplayMetrics().density);
-        container.setPadding(padding, 0, padding, 0);
-        container.addView(input);
-
-        builder.setView(container);
-
-        builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
+    private void initializeButtons() {
+        setActions(perfOverlayButton, new Runnable() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                String text = input.getText().toString().trim();
-                if (text.isEmpty()) {
-                    return;
-                }
-
-                try {
-                    int bitrateMbps = Integer.parseInt(text);
-
-                    // Validate range
-                    if (bitrateMbps < 0) {
-                        bitrateMbps = 0;
-                    } else if (bitrateMbps > MAX_BITRATE_MBPS) {
-                        Toast.makeText(activity, "Maximum bitrate is " + MAX_BITRATE_MBPS + " Mbps", Toast.LENGTH_SHORT).show();
-                        bitrateMbps = MAX_BITRATE_MBPS;
-                    }
-
-                    // Convert to kbps and save
-                    int bitrateKbps = bitrateMbps * 1000;
-                    preferences.edit()
-                        .putInt(PREF_BITRATE_OVERRIDE, bitrateKbps)
-                        .apply();
-
-                    // Update seekbar to closest position
-                    showBitrate(bitrateKbps);
-
-                } catch (NumberFormatException e) {
-                    Toast.makeText(activity, "Invalid number", Toast.LENGTH_SHORT).show();
-                }
+            public void run() {
+                int[] overrides = getPerfOverlayOverrides();
+                int current = indexOf(overrides, preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0));
+                setPerfOverlayOverride(overrides[(current + 1) % overrides.length]);
             }
-        });
-
-        builder.setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+        }, new Runnable() {
             @Override
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.cancel();
-            }
-        });
-
-        builder.show();
-    }
-
-    /**
-     * Get the current bitrate override value in kbps
-     * @return bitrate in kbps, or 0 if "Use Default" is selected
-     */
-    public static int getBitrateOverride(Activity activity) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        return prefs.getInt(PREF_BITRATE_OVERRIDE, 0);
-    }
-
-    private void initializePerfOverlayButton() {
-        if (perfOverlayButton == null || perfOverlayIcon == null || perfOverlayLabel == null) {
-            return;
-        }
-
-        // Set up click listener
-        perfOverlayButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
+            public void run() {
                 showPerfOverlayDialog();
             }
         });
 
-        // Update initial state
-        updatePerfOverlayButton();
+        setActions(codecButton, new Runnable() {
+            @Override
+            public void run() {
+                setCodec(getCodec() % (CODEC_LABELS.length - 1) + 1);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                showCodecDialog();
+            }
+        });
+
+        setActions(resolutionButton, new Runnable() {
+            @Override
+            public void run() {
+                overridePreferences.cycleResolution();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                overridePreferences.showResolutionSelector();
+            }
+        });
+
+        setActions(fpsButton, new Runnable() {
+            @Override
+            public void run() {
+                overridePreferences.cycleFps();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                overridePreferences.showFpsSelector();
+            }
+        });
+
+        setActions(bitrateButton, new Runnable() {
+            @Override
+            public void run() {
+                overridePreferences.showBitrateSelector();
+            }
+        }, null);
+    }
+
+    private static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     // The performance overlay override for each of perf_overlay_mode_values, with 0 for none
@@ -371,37 +283,43 @@ public class OverridesView {
         }
     }
 
-    // Picks the performance overlay override: the settings' own mode, or one of the stats modes
-    private void showPerfOverlayDialog() {
-        final String[] modeNames = activity.getResources().getStringArray(R.array.perf_overlay_mode_names);
-        final String[] modeValues = activity.getResources().getStringArray(R.array.perf_overlay_mode_values);
-        final String[] names = new String[modeNames.length + 1];
-        final int[] overrides = new int[modeValues.length + 1];
-        names[0] = "Default";
+    // The overrides in the order they're offered, starting with the settings' own mode
+    private int[] getPerfOverlayOverrides() {
+        String[] modeValues = activity.getResources().getStringArray(R.array.perf_overlay_mode_values);
+        int[] overrides = new int[modeValues.length + 1];
         overrides[0] = 0;
         for (int i = 0; i < modeValues.length; i++) {
-            names[i + 1] = modeNames[i];
             overrides[i + 1] = perfOverlayOverrideFor(modeValues[i]);
         }
+        return overrides;
+    }
 
-        int currentOverride = preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0);
-        int checked = 0;
-        for (int i = 0; i < overrides.length; i++) {
-            if (overrides[i] == currentOverride) {
-                checked = i;
-                break;
-            }
-        }
+    private String[] getPerfOverlayNames() {
+        String[] modeNames = activity.getResources().getStringArray(R.array.perf_overlay_mode_names);
+        String[] names = new String[modeNames.length + 1];
+        names[0] = "Default";
+        System.arraycopy(modeNames, 0, names, 1, modeNames.length);
+        return names;
+    }
+
+    private void setPerfOverlayOverride(int override) {
+        preferences.edit()
+                .putInt(PREF_PERF_OVERLAY_OVERRIDE, override)
+                .apply();
+        updateLabels();
+    }
+
+    // Picks the performance overlay override: the settings' own mode, or one of the stats modes
+    private void showPerfOverlayDialog() {
+        final int[] overrides = getPerfOverlayOverrides();
+        int checked = indexOf(overrides, preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0));
 
         new AlertDialog.Builder(activity)
                 .setTitle("Stats overlay")
-                .setSingleChoiceItems(names, checked, new DialogInterface.OnClickListener() {
+                .setSingleChoiceItems(getPerfOverlayNames(), checked, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        preferences.edit()
-                                .putInt(PREF_PERF_OVERLAY_OVERRIDE, overrides[which])
-                                .apply();
-                        updatePerfOverlayButton();
+                        setPerfOverlayOverride(overrides[which]);
                         dialog.dismiss();
                     }
                 })
@@ -409,107 +327,77 @@ public class OverridesView {
                 .show();
     }
 
-    private void updatePerfOverlayButton() {
-        if (perfOverlayIcon == null || perfOverlayLabel == null) {
-            return;
-        }
-
-        int override = preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0);
-        if (override == 0) {
-            // Use default - gray icon to indicate auto/default mode
-            perfOverlayIcon.setImageResource(R.drawable.ic_perf_overlay_default);
-            perfOverlayLabel.setText("Stats overlay: Default");
-            return;
-        }
-
-        // Forced off - white icon with red slash; forced to a mode - green icon
-        perfOverlayIcon.setImageResource(override == 2 ? R.drawable.ic_perf_overlay : R.drawable.ic_perf_overlay_enabled);
-        String[] modeNames = activity.getResources().getStringArray(R.array.perf_overlay_mode_names);
-        String[] modeValues = activity.getResources().getStringArray(R.array.perf_overlay_mode_values);
-        String name = "Default";
-        for (int i = 0; i < modeValues.length; i++) {
-            if (perfOverlayOverrideFor(modeValues[i]) == override) {
-                name = modeNames[i];
-                break;
-            }
-        }
-        perfOverlayLabel.setText("Stats overlay: " + name);
+    private int getCodec() {
+        int codec = preferences.getInt(OverridePreferencesFragment.PREF_CODEC_OVERRIDE, 1);
+        return codec >= 1 && codec < CODEC_LABELS.length ? codec : 1;
     }
 
-    private void initializeCodecButton() {
-        if (codecButton == null || codecLabel == null) {
+    // Each codec keeps its own bitrate, since PyroWave needs far more than the others.
+    // A codec without one yet starts at the recommendation.
+    private void setCodec(int next) {
+        int current = getCodec();
+        if (next == current) {
             return;
         }
 
-        codecButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toggleCodec();
-            }
-        });
-
-        updateCodecButton();
-    }
-
-    private void toggleCodec() {
-        int current = preferences.getInt(PREF_CODEC_OVERRIDE, 0);
-        int next = (current + 1) % CODEC_LABELS.length;
-
-        // The active bitrate override belongs to the codec we're leaving; remember it,
-        // then bring in the one remembered for the new codec
-        int activeBitrate = preferences.getInt(PREF_BITRATE_OVERRIDE, 0);
+        int activeBitrate = preferences.getInt(OverridePreferencesFragment.PREF_BITRATE_OVERRIDE, 0);
         int nextBitrate = preferences.getInt(PREF_BITRATE_OVERRIDE_PREFIX + next, 0);
+        if (nextBitrate <= 0) {
+            nextBitrate = OverridePreferencesFragment.getRecommendedBitrateFor(activity, next);
+        }
         preferences.edit()
             .putInt(PREF_BITRATE_OVERRIDE_PREFIX + current, activeBitrate)
-            .putInt(PREF_CODEC_OVERRIDE, next)
-            .putInt(PREF_BITRATE_OVERRIDE, nextBitrate)
+            .putInt(OverridePreferencesFragment.PREF_CODEC_OVERRIDE, next)
+            .putInt(OverridePreferencesFragment.PREF_BITRATE_OVERRIDE, nextBitrate)
             .apply();
 
-        updateCodecButton();
-        reloadBitrateSlider();
+        updateLabels();
     }
 
-    private void updateCodecButton() {
-        if (codecLabel == null) {
-            return;
-        }
+    private void showCodecDialog() {
+        String[] names = new String[CODEC_LABELS.length - 1];
+        System.arraycopy(CODEC_LABELS, 1, names, 0, names.length);
 
-        int override = preferences.getInt(PREF_CODEC_OVERRIDE, 0);
-        if (override < 0 || override >= CODEC_LABELS.length) {
-            override = 0;
-        }
-        codecLabel.setText("Codec: " + CODEC_LABELS[override]);
+        new AlertDialog.Builder(activity)
+                .setTitle("Codec")
+                .setSingleChoiceItems(names, getCodec() - 1, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        setCodec(which + 1);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
-    private void reloadBitrateSlider() {
-        if (bitrateOverrideSeekBar != null) {
-            showBitrate(preferences.getInt(PREF_BITRATE_OVERRIDE, 0));
+    private void updateLabels() {
+        if (perfOverlayLabel != null) {
+            int override = preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0);
+            perfOverlayLabel.setText("Stats: " + getPerfOverlayNames()[indexOf(getPerfOverlayOverrides(), override)]);
         }
-    }
 
-    // The slider stops at SEEKBAR_MAX but the dialog accepts more, so the label shows the
-    // bitrate itself instead of the slider's (clamped) position
-    private void showBitrate(int bitrateKbps) {
-        if (bitrateOverrideSeekBar != null) {
-            bitrateOverrideSeekBar.setProgress(bitrateKbps > 0 ? bitrateKbps / BITRATE_STEP : 0);
+        if (codecLabel != null) {
+            codecLabel.setText(CODEC_LABELS[getCodec()]);
         }
-        if (bitrateOverrideValue != null) {
-            if (bitrateKbps <= 0) {
-                bitrateOverrideValue.setText(R.string.bitrate_use_default);
-            }
-            else {
-                bitrateOverrideValue.setText(String.format("Bitrate: %d Mbps", bitrateKbps / 1000));
-            }
+        if (resolutionLabel != null) {
+            resolutionLabel.setText(preferences.getString(OverridePreferencesFragment.PREF_RESOLUTION_OVERRIDE, ""));
+        }
+        if (fpsLabel != null) {
+            fpsLabel.setText(preferences.getString(OverridePreferencesFragment.PREF_FPS_OVERRIDE, "") + " FPS");
+        }
+        if (bitrateLabel != null) {
+            int bitrateKbps = preferences.getInt(OverridePreferencesFragment.PREF_BITRATE_OVERRIDE, 0);
+            bitrateLabel.setText(String.format("%d Mbps", bitrateKbps / 1000));
         }
     }
 
     public void onResume() {
-        // Reload the value in case it was changed elsewhere
-        reloadBitrateSlider();
+        // The resolution and frame rate lists may have been edited in the settings
+        overridePreferences.refresh();
 
-        // Update performance overlay button state
-        updatePerfOverlayButton();
-        updateCodecButton();
+        // Reload the values in case they were changed elsewhere
+        updateLabels();
 
         // Update overrides section visibility and toggle button icon
         updateOverridesSectionVisibility();

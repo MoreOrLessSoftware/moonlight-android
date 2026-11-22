@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Overrides Section Layout - Landscape -->
+<!-- Overrides Section Layout - Landscape, all in one row. Tapping resolution, frame rate,
+     codec or stats moves to the next option and holding it opens its dialog; tapping bitrate
+     opens its dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:seekbar="http://schemas.moonlight-stream.com/apk/res/seekbar"
     android:id="@+id/overridesSection"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,107 +10,66 @@
     android:padding="?attr/uiSectionPadding"
     android:background="?android:attr/selectableItemBackground">
 
-    <!-- Overrides Controls - Horizontal for landscape -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <!-- Stats Overlay Button -->
         <LinearLayout
-            android:id="@+id/perfOverlayButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="?attr/uiControlMinHeight"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="?attr/uiControlPadding"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="@drawable/button_border_rounded"
+            android:id="@+id/resolutionButton"
+            style="@style/OverrideButton"
             android:layout_marginEnd="?attr/uiControlGapWide">
 
-            <ImageView
-                android:id="@+id/perfOverlayIcon"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/ic_perf_overlay_default"
-                android:contentDescription="Performance Overlay Override" />
-
             <TextView
-                android:id="@+id/perfOverlayLabel"
-                android:layout_width="wrap_content"
-                android:minWidth="160dp"
-                android:maxWidth="200dp"
-                android:layout_height="wrap_content"
-                android:text="Stats overlay: Default"
-                android:textSize="?attr/uiControlTextSize"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:layout_marginStart="8dp" />
+                android:id="@+id/resolutionLabel"
+                style="@style/OverrideButtonLabel" />
 
         </LinearLayout>
 
-        <!-- Codec Button -->
+        <LinearLayout
+            android:id="@+id/fpsButton"
+            style="@style/OverrideButton"
+            android:layout_marginEnd="?attr/uiControlGapWide">
+
+            <TextView
+                android:id="@+id/fpsLabel"
+                style="@style/OverrideButtonLabel" />
+
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/codecButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="?attr/uiControlMinHeight"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="?attr/uiControlPadding"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="@drawable/button_border_rounded"
+            style="@style/OverrideButton"
             android:layout_marginEnd="?attr/uiControlGapWide">
 
             <TextView
                 android:id="@+id/codecLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="120dp"
-                android:text="Codec: Default"
-                android:textSize="?attr/uiControlTextSize"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:layout_marginStart="4dp" />
+                style="@style/OverrideButtonLabel"
+                android:text="HEVC" />
 
         </LinearLayout>
 
-        <!-- Bitrate Override -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxWidth="600dp"
-            android:minHeight="?attr/uiControlMinHeight"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="?attr/uiControlPadding"
-            android:paddingEnd="?attr/uiControlPaddingEnd"
-            android:background="@drawable/button_border_rounded">
+            android:id="@+id/bitrateButton"
+            style="@style/OverrideButton"
+            android:layout_marginEnd="?attr/uiControlGapWide">
 
             <TextView
-                android:id="@+id/bitrateOverrideValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/bitrate_use_default"
-                android:textSize="?attr/uiControlTextSize"
-                android:minWidth="130dp"
-                android:focusable="true"
-                android:clickable="true"
-                android:padding="2dp"
-                android:background="@drawable/text_focus_selector" />
+                android:id="@+id/bitrateLabel"
+                style="@style/OverrideButtonLabel" />
 
-            <SeekBar
-                android:id="@+id/bitrateOverrideSeekBar"
-                android:minWidth="200dp"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:max="50"
-                android:progress="0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/perfOverlayButton"
+            style="@style/OverrideButton">
+
+            <TextView
+                android:id="@+id/perfOverlayLabel"
+                style="@style/OverrideButtonLabel"
+                android:maxWidth="200dp"
+                android:text="Stats: Default" />
 
         </LinearLayout>
 
