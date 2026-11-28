@@ -65,7 +65,43 @@ class DeviceDisplayOptions {
             addNativeResolutions(activity, resolutions, width, height, false);
         }
 
+        // A standard step down from native: 1080p if the display is bigger than it, else
+        // 720p if the display is bigger than that (a 1080p display gets neither)
+        if (holdsResolution(resolutions, 1920, 1080, true)) {
+            addStandardResolution(activity, resolutions, PreferenceConfiguration.RES_1080P, R.string.resolution_1080p);
+        }
+        else if (!holdsResolution(resolutions, 1920, 1080, false) &&
+                holdsResolution(resolutions, 1280, 720, true)) {
+            addStandardResolution(activity, resolutions, PreferenceConfiguration.RES_720P, R.string.resolution_720p);
+        }
+
         return resolutions;
+    }
+
+    // Whether any of the resolutions holds the given size, and with bigger, is bigger than it
+    private static boolean holdsResolution(Map<String, CharSequence> resolutions, int width, int height,
+                                           boolean bigger) {
+        for (String value : resolutions.keySet()) {
+            String[] parts = value.split("x");
+            if (parts.length != 2) {
+                continue;
+            }
+            int w = PreferenceHelp.parsePositiveInt(parts[0]);
+            int h = PreferenceHelp.parsePositiveInt(parts[1]);
+            int longSide = Math.max(w, h);
+            int shortSide = Math.min(w, h);
+            if (longSide >= width && shortSide >= height && (!bigger || longSide > width || shortSide > height)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addStandardResolution(Context context, Map<String, CharSequence> resolutions,
+                                              String value, int nameId) {
+        if (!resolutions.containsKey(value)) {
+            resolutions.put(value, ResolutionListPreference.getEntryName(value, context.getString(nameId)));
+        }
     }
 
     // The refresh rates the display supports, and half of each one above 60 Hz
