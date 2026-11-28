@@ -104,7 +104,7 @@ class DeviceDisplayOptions {
         }
     }
 
-    // The refresh rates the display supports, and half of each one above 60 Hz
+    // The refresh rates the display supports, and half of each one from 60 Hz up
     @SuppressWarnings("deprecation")
     static Map<String, CharSequence> getFrameRates(Activity activity) {
         Map<String, CharSequence> frameRates = new LinkedHashMap<>();
@@ -124,7 +124,7 @@ class DeviceDisplayOptions {
 
         // In case the display reports no usable rate at all
         if (frameRates.isEmpty()) {
-            addFrameRate(activity, frameRates, 60);
+            addRefreshRate(activity, frameRates, 60);
         }
 
         return frameRates;
@@ -184,11 +184,11 @@ class DeviceDisplayOptions {
         }
     }
 
-    // A refresh rate, and half of it above 60 Hz for streaming at every other refresh
+    // A refresh rate, and half of it from 60 Hz up for streaming at every other refresh
     private static void addRefreshRate(Context context, Map<String, CharSequence> frameRates, float refreshRate) {
         int rounded = Math.round(refreshRate);
         addFrameRate(context, frameRates, rounded);
-        if (rounded > 60) {
+        if (rounded >= 60) {
             addFrameRate(context, frameRates, Math.round(refreshRate / 2));
         }
     }
