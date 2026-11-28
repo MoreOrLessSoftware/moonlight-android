@@ -490,56 +490,56 @@ public abstract class CustomValueListPreference extends HelpListPreference {
         });
     }
 
-    // Asks whether to add a custom value, some of the device's entries, or some common
-    // ones, leaving out any choice whose entries are all in the list already
+    // Picks any of the device's and common entries that aren't in the list, with a button
+    // for a custom value. With none left to pick, goes straight to the custom value.
     private void showAddDialog(final List<String> items, final CustomValueListener adder) {
-        final List<CharSequence> choices = new ArrayList<>();
-        final List<Runnable> actions = new ArrayList<>();
-
-        choices.add(getContext().getString(R.string.custom_value_list_custom_choice));
-        actions.add(new Runnable() {
-            @Override
-            public void run() {
-                showCustomDialog(adder, false);
-            }
-        });
-
-        final Map<String, CharSequence> missingNative = getMissingEntries(deviceEntries, items);
-        if (!missingNative.isEmpty()) {
-            choices.add(getContext().getString(R.string.custom_value_list_native_choice));
-            actions.add(new Runnable() {
-                @Override
-                public void run() {
-                    showPickEntriesDialog(R.string.custom_value_list_native, missingNative, adder);
-                }
-            });
-        }
-
+        Map<String, CharSequence> missing = getMissingEntries(deviceEntries, items);
         Map<String, CharSequence> common = getCommonEntries();
-        final Map<String, CharSequence> missingCommon =
-                getMissingEntries(common != null ? common : new LinkedHashMap<String, CharSequence>(), items);
-        if (!missingCommon.isEmpty()) {
-            choices.add(getContext().getString(R.string.custom_value_list_common_choice));
-            actions.add(new Runnable() {
-                @Override
-                public void run() {
-                    showPickEntriesDialog(R.string.custom_value_list_common, missingCommon, adder);
+        if (common != null) {
+            for (Map.Entry<String, CharSequence> entry : getMissingEntries(common, items).entrySet()) {
+                // The device's name for a value wins, like "(Native)"
+                if (!missing.containsKey(entry.getKey())) {
+                    missing.put(entry.getKey(), entry.getValue());
                 }
-            });
+            }
         }
 
-        // With only Custom left, there's nothing to choose between
-        if (actions.size() == 1) {
-            actions.get(0).run();
+        if (missing.isEmpty()) {
+            showCustomDialog(adder, false);
             return;
         }
 
+        final List<String> values = new ArrayList<>(missing.keySet());
+        sortValues(values);
+        CharSequence[] names = new CharSequence[values.size()];
+        for (int i = 0; i < values.size(); i++) {
+            names[i] = missing.get(values.get(i));
+        }
+        final boolean[] picked = new boolean[values.size()];
+
         new AlertDialog.Builder(getContext())
                 .setTitle(R.string.custom_value_list_add)
-                .setItems(choices.toArray(new CharSequence[0]), new DialogInterface.OnClickListener() {
+                .setMultiChoiceItems(names, picked, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+                        picked[which] = isChecked;
+                    }
+                })
+                .setPositiveButton(R.string.custom_value_list_add, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        actions.get(which).run();
+                        for (int i = 0; i < values.size(); i++) {
+                            if (picked[i]) {
+                                adder.onCustomValue(values.get(i));
+                            }
+                        }
+                    }
+                })
+                // The neutral button, so it sits on the left
+                .setNeutralButton(R.string.custom_value_list_custom_choice, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        showCustomDialog(adder, false);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -559,34 +559,6 @@ public abstract class CustomValueListPreference extends HelpListPreference {
             }
         }
         return missing;
-    }
-
-    // Picks any of the given entries to add to the list
-    private void showPickEntriesDialog(int titleId, Map<String, CharSequence> entries, final CustomValueListener adder) {
-        final List<String> values = new ArrayList<>(entries.keySet());
-        CharSequence[] names = entries.values().toArray(new CharSequence[0]);
-        final boolean[] picked = new boolean[values.size()];
-
-        new AlertDialog.Builder(getContext())
-                .setTitle(titleId)
-                .setMultiChoiceItems(names, picked, new DialogInterface.OnMultiChoiceClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which, boolean isChecked) {
-                        picked[which] = isChecked;
-                    }
-                })
-                .setPositiveButton(R.string.custom_value_list_add, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        for (int i = 0; i < values.size(); i++) {
-                            if (picked[i]) {
-                                adder.onCustomValue(values.get(i));
-                            }
-                        }
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
     }
 
     // Enters a custom value for this setting

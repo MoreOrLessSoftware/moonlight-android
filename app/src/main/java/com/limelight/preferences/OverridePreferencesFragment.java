@@ -90,6 +90,7 @@ public class OverridePreferencesFragment extends PreferenceFragment {
         ResolutionListPreference resolutionPref = (ResolutionListPreference) findPreference(PREF_RESOLUTION_OVERRIDE);
         resolutionPref.setListKey(PreferenceConfiguration.RESOLUTION_PREF_STRING);
         resolutionPref.setDeviceEntries(DeviceDisplayOptions.getResolutions(getActivity()));
+        resolutionPref.setScaledEntries(DeviceDisplayOptions.getScaledResolutions(getActivity()));
 
         FpsListPreference fpsPref = (FpsListPreference) findPreference(PREF_FPS_OVERRIDE);
         fpsPref.setListKey(PreferenceConfiguration.FPS_PREF_STRING);

@@ -17,8 +17,11 @@ import java.util.Map;
 // The resolution setting: the display's resolutions, or a list edited from its dialog
 public class ResolutionListPreference extends CustomValueListPreference {
     // The same limits as the per-app custom resolution
-    private static final int MAX_WIDTH = 7680;
-    private static final int MAX_HEIGHT = 4320;
+    static final int MAX_WIDTH = 7680;
+    static final int MAX_HEIGHT = 4320;
+
+    // The display's resolutions scaled up and down, offered with the common ones
+    private Map<String, CharSequence> scaledEntries;
 
     public ResolutionListPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -57,9 +60,13 @@ public class ResolutionListPreference extends CustomValueListPreference {
         return value;
     }
 
-    // A resolution's entry: its size, then what it is, like "1920x1080 (1080p)"
+    // A resolution's entry: its size, then what it is, like "1920x1080 — 1080p"
     static String getEntryName(String value, CharSequence description) {
-        return description != null ? value + " (" + description + ")" : value;
+        return description != null ? value + " — " + description : value;
+    }
+
+    public void setScaledEntries(Map<String, CharSequence> entries) {
+        scaledEntries = entries;
     }
 
     @Override
@@ -68,6 +75,13 @@ public class ResolutionListPreference extends CustomValueListPreference {
         addCommonEntry(entries, PreferenceConfiguration.RES_1080P, R.string.resolution_1080p);
         addCommonEntry(entries, PreferenceConfiguration.RES_1440P, R.string.resolution_1440p);
         addCommonEntry(entries, PreferenceConfiguration.RES_4K, R.string.resolution_4k);
+        if (scaledEntries != null) {
+            for (Map.Entry<String, CharSequence> entry : scaledEntries.entrySet()) {
+                if (!entries.containsKey(entry.getKey())) {
+                    entries.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
         return entries;
     }
 

@@ -383,6 +383,7 @@ public class StreamSettings extends Activity {
             ResolutionListPreference resolutionPref =
                     (ResolutionListPreference) findPreference(PreferenceConfiguration.RESOLUTION_PREF_STRING);
             resolutionPref.setDeviceEntries(DeviceDisplayOptions.getResolutions(getActivity()));
+            resolutionPref.setScaledEntries(DeviceDisplayOptions.getScaledResolutions(getActivity()));
             FpsListPreference fpsPref = (FpsListPreference) findPreference(PreferenceConfiguration.FPS_PREF_STRING);
             fpsPref.setDeviceEntries(DeviceDisplayOptions.getFrameRates(getActivity()));
 

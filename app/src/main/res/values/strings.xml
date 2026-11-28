@@ -184,12 +184,8 @@
     <string name="custom_value_edit_list">Edit list</string>
     <string name="custom_value_list_add">Add</string>
     <string name="custom_value_list_save">Save</string>
-    <string name="custom_value_list_native">Native</string>
     <string name="custom_value_list_add_button">Add…</string>
     <string name="custom_value_list_custom_choice">Custom…</string>
-    <string name="custom_value_list_native_choice">Native…</string>
-    <string name="custom_value_list_common">Common</string>
-    <string name="custom_value_list_common_choice">Common…</string>
     <string name="custom_value_list_empty">Keep at least one entry in the list</string>
     <string name="seekbar_recommended">Recommended (%1$s)</string>
     <string name="seekbar_title_recommended">%1$s (%2$s recommended)</string>
@@ -200,6 +196,7 @@
     <string name="resolution_prefix_native_fullscreen">Native Full-Screen</string>
     <string name="resolution_prefix_native_landscape">(Landscape)</string>
     <string name="resolution_prefix_native_portrait">(Portrait)</string>
+    <string name="resolution_scaled_native">%1$d%% of Native</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="fps_custom_entry">Custom (%1$s FPS)</string>
     <string name="custom_value_out_of_range">Enter a number from %1$d to %2$d</string>

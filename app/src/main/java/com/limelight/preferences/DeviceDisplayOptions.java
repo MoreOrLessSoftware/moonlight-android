@@ -10,7 +10,9 @@ import android.view.WindowInsets;
 
 import com.limelight.R;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // The resolutions and frame rates this device's display offers, by value with their
@@ -76,6 +78,52 @@ class DeviceDisplayOptions {
         }
 
         return resolutions;
+    }
+
+    // Each of the display's resolutions scaled to 75% and 125%, for adding to the list
+    static Map<String, CharSequence> getScaledResolutions(Activity activity) {
+        Map<String, CharSequence> resolutions = new LinkedHashMap<>();
+        Display display = activity.getWindowManager().getDefaultDisplay();
+
+        List<int[]> sizes = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            for (Display.Mode mode : display.getSupportedModes()) {
+                sizes.add(new int[] {mode.getPhysicalWidth(), mode.getPhysicalHeight()});
+            }
+        }
+        if (sizes.isEmpty()) {
+            DisplayMetrics metrics = new DisplayMetrics();
+            display.getRealMetrics(metrics);
+            sizes.add(new int[] {metrics.widthPixels, metrics.heightPixels});
+        }
+
+        for (float scale : new float[] {0.75f, 1.25f}) {
+            String name = activity.getString(R.string.resolution_scaled_native, Math.round(scale * 100));
+            for (int[] size : sizes) {
+                int width = scaleDimension(Math.max(size[0], size[1]), scale);
+                int height = scaleDimension(Math.min(size[0], size[1]), scale);
+                if (width > ResolutionListPreference.MAX_WIDTH || height > ResolutionListPreference.MAX_HEIGHT) {
+                    continue;
+                }
+                if (PreferenceConfiguration.isSquarishScreen(width, height)) {
+                    addScaledResolution(resolutions, height + "x" + width, name);
+                }
+                addScaledResolution(resolutions, width + "x" + height, name);
+            }
+        }
+
+        return resolutions;
+    }
+
+    // Rounded to an even number, which video encoders need
+    private static int scaleDimension(int dimension, float scale) {
+        return Math.round(dimension * scale / 2) * 2;
+    }
+
+    private static void addScaledResolution(Map<String, CharSequence> resolutions, String value, String name) {
+        if (!resolutions.containsKey(value)) {
+            resolutions.put(value, ResolutionListPreference.getEntryName(value, name));
+        }
     }
 
     // Whether any of the resolutions holds the given size, and with bigger, is bigger than it
@@ -152,11 +200,10 @@ class DeviceDisplayOptions {
                 R.string.resolution_prefix_native);
 
         if (PreferenceConfiguration.isSquarishScreen(nativeWidth, nativeHeight)) {
-            // These names come in parentheses, which would nest inside the entry's own
-            String orientation = context.getString(portrait ?
+            // These names come in parentheses, like "(Landscape)"
+            newName += " " + context.getString(portrait ?
                     R.string.resolution_prefix_native_portrait :
-                    R.string.resolution_prefix_native_landscape).replaceAll("^\\s*\\(|\\)\\s*$", "");
-            newName += ", " + orientation;
+                    R.string.resolution_prefix_native_landscape).trim();
         }
 
         String newValue = nativeWidth + "x" + nativeHeight;
