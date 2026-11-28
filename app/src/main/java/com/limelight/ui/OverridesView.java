@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import com.limelight.R;
 import com.limelight.preferences.OverridePreferencesFragment;
+import com.limelight.preferences.PreferenceConfiguration;
 
 // The overrides section of the main screen. Tapping resolution, frame rate, codec or stats
 // moves to its next option and holding it opens its dialog; tapping bitrate opens its dialog.
@@ -62,6 +63,7 @@ public class OverridesView {
 
         // The overrides have no default, so they start from the settings
         OverridePreferencesFragment.setInitialValues(activity);
+        setInitialPerfOverlayOverride();
         this.overridePreferences = attachOverridePreferences();
 
         initializeButtons();
@@ -260,8 +262,19 @@ public class OverridesView {
         return 0;
     }
 
-    // The performance overlay override for each of perf_overlay_mode_values, with 0 for none
-    // (use the settings). Detailed keeps 1, which was force on when there were only detailed stats.
+    // The stats override has no default either, so it starts from the settings' stats mode,
+    // as does one still on 0, which used the settings' mode when there was a Default
+    private void setInitialPerfOverlayOverride() {
+        int override = preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0);
+        int[] overrides = getPerfOverlayOverrides();
+        if (override == 0 || overrides[indexOf(overrides, override)] != override) {
+            String mode = PreferenceConfiguration.readPreferences(activity).getPerfOverlayMode();
+            preferences.edit().putInt(PREF_PERF_OVERLAY_OVERRIDE, perfOverlayOverrideFor(mode)).apply();
+        }
+    }
+
+    // The performance overlay override for each of perf_overlay_mode_values, with 0 for none.
+    // Detailed keeps 1, which was force on when there were only detailed stats.
     private static int perfOverlayOverrideFor(String mode) {
         switch (mode) {
             case "off":
@@ -283,23 +296,18 @@ public class OverridesView {
         }
     }
 
-    // The overrides in the order they're offered, starting with the settings' own mode
+    // The overrides in the order they're offered, the same as the stats modes in the settings
     private int[] getPerfOverlayOverrides() {
         String[] modeValues = activity.getResources().getStringArray(R.array.perf_overlay_mode_values);
-        int[] overrides = new int[modeValues.length + 1];
-        overrides[0] = 0;
+        int[] overrides = new int[modeValues.length];
         for (int i = 0; i < modeValues.length; i++) {
-            overrides[i + 1] = perfOverlayOverrideFor(modeValues[i]);
+            overrides[i] = perfOverlayOverrideFor(modeValues[i]);
         }
         return overrides;
     }
 
     private String[] getPerfOverlayNames() {
-        String[] modeNames = activity.getResources().getStringArray(R.array.perf_overlay_mode_names);
-        String[] names = new String[modeNames.length + 1];
-        names[0] = "Default";
-        System.arraycopy(modeNames, 0, names, 1, modeNames.length);
-        return names;
+        return activity.getResources().getStringArray(R.array.perf_overlay_mode_names);
     }
 
     private void setPerfOverlayOverride(int override) {
@@ -309,7 +317,7 @@ public class OverridesView {
         updateLabels();
     }
 
-    // Picks the performance overlay override: the settings' own mode, or one of the stats modes
+    // Picks the performance overlay override from the stats modes
     private void showPerfOverlayDialog() {
         final int[] overrides = getPerfOverlayOverrides();
         int checked = indexOf(overrides, preferences.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0));
