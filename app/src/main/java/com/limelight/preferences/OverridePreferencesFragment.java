@@ -61,15 +61,6 @@ public class OverridePreferencesFragment extends PreferenceFragment {
         findPreference(PREF_FPS_OVERRIDE).setOnPreferenceChangeListener(notifyOnChange);
         findPreference(PREF_BITRATE_OVERRIDE).setOnPreferenceChangeListener(notifyOnChange);
 
-        ((SeekBarPreference) findPreference(PREF_BITRATE_OVERRIDE)).setRecommendedBitrateProvider(
-                new SeekBarPreference.RecommendedBitrateProvider() {
-                    @Override
-                    public int getRecommendedBitrate() {
-                        return getRecommendedBitrateFor(getActivity(), getActivity() != null ?
-                                PreferenceManager.getDefaultSharedPreferences(getActivity()).getInt(PREF_CODEC_OVERRIDE, 1) : 1);
-                    }
-                });
-
         refresh();
     }
 

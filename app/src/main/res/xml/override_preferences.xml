@@ -22,7 +22,6 @@
         seekbar:keyStep="1000"
         seekbar:divisor="1000"
         seekbar:custom="true"
-        seekbar:recommendedBitrate="true"
         android:text="@string/suffix_seekbar_bitrate_mbps"
         android:title="@string/title_seekbar_bitrate" />
 </PreferenceScreen>
