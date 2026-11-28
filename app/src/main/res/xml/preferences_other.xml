@@ -52,4 +52,14 @@
             android:summary="@string/summary_language_list"
             android:defaultValue="default" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/category_reset"
+        android:key="category_reset">
+        <com.limelight.preferences.ResetVideoSettingsPreference
+            android:title="@string/title_reset_video_settings"
+            android:summary="@string/summary_reset_video_settings"
+            android:dialogTitle="@string/title_reset_video_settings"
+            android:dialogMessage="@string/dialog_text_reset_video_settings"
+            android:positiveButtonText="@string/yes"
+            android:negativeButtonText="@string/no" />
+    </PreferenceCategory>
 </PreferenceScreen>

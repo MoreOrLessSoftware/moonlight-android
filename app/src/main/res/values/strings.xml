@@ -289,6 +289,12 @@
     <string name="title_language_list">Language</string>
     <string name="summary_language_list">Language to use for Moonlight</string>
 
+    <string name="category_reset">Reset</string>
+    <string name="title_reset_video_settings">Reset video settings</string>
+    <string name="summary_reset_video_settings">Puts every setting on the Video tab back to its default, including the resolution and frame rate lists</string>
+    <string name="dialog_text_reset_video_settings">Are you sure you want to reset all video settings to their defaults? Any edits to the resolution and frame rate lists will be lost.</string>
+    <string name="toast_reset_video_settings">Video settings reset to default</string>
+
     <string name="category_host_settings">Host Settings</string>
     <string name="title_checkbox_enable_sops">Optimize game settings</string>
     <string name="summary_checkbox_enable_sops">Allow GFE to modify game settings for optimal streaming</string>

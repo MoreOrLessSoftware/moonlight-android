@@ -2,13 +2,21 @@ package com.limelight.preferences;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.XmlResourceParser;
 import android.os.Build;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.preference.PreferenceManager;
 import android.view.Display;
 
+import com.limelight.LimeLog;
+import com.limelight.R;
 import com.limelight.nvstream.jni.MoonBridge;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.IOException;
 
 public class PreferenceConfiguration {
     public enum FormatOption {
@@ -672,6 +680,38 @@ public class PreferenceConfiguration {
                 .remove(ENABLE_HDR_PREF_STRING)
                 .remove(FULL_RANGE_PREF_STRING)
                 .apply();
+    }
+
+    // Puts every setting on the Video tab back to its default, with the resolution and frame
+    // rate lists back to the display's own. The keys come from the tab's XML, so they stay in step.
+    public static void resetVideoSettings(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences.Editor editor = prefs.edit()
+                .remove(BITRATE_PREF_OLD_STRING)
+                .remove(LEGACY_RES_FPS_PREF_STRING);
+
+        XmlResourceParser parser = context.getResources().getXml(R.xml.preferences_video);
+        try {
+            int event;
+            while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG) {
+                    String key = parser.getAttributeValue("http://schemas.android.com/apk/res/android", "key");
+                    if (key != null) {
+                        // And an edited list saved beside the setting
+                        editor.remove(key).remove(key + "_options");
+                    }
+                }
+            }
+        } catch (XmlPullParserException | IOException e) {
+            LimeLog.warning("Couldn't read the video settings to reset: " + e);
+        } finally {
+            parser.close();
+        }
+        editor.commit();
+
+        // Store the defaults again, as on first launch
+        PreferenceManager.setDefaultValues(context, R.xml.preferences_video, true);
+        setDefaultExactSlicesPerFrame(context);
     }
 
     public static void completeLanguagePreferenceMigration(Context context) {
