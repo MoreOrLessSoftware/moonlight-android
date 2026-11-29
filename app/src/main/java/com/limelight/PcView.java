@@ -320,11 +320,14 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
 
     private void replaceGridFragment() {
         // The fragment asks us which grid to show, so this swaps
-        // between the PC grid and the app grid.
+        // between the PC grid and the app grid. It runs now rather than on a later pass, so
+        // the new grid is in place in the same layout as the Quick Launch section showing or
+        // hiding for it, and the old grid is never seen moving.
         try {
             getFragmentManager().beginTransaction()
                     .replace(R.id.pcFragmentContainer, new AdapterFragment())
                     .commitAllowingStateLoss();
+            getFragmentManager().executePendingTransactions();
         } catch (IllegalStateException e) {
             e.printStackTrace();
         }
