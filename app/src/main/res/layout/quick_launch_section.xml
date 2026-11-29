@@ -8,15 +8,6 @@
     android:visibility="gone"
     android:padding="?attr/uiSectionPadding">
     
-    <TextView
-        android:id="@+id/quickLaunchTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/quick_launch_section_title"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:textStyle="bold"
-        android:layout_marginBottom="?attr/uiSectionTitleGap" />
-        
     <HorizontalScrollView
         android:id="@+id/quickLaunchScrollView"
         android:layout_width="match_parent"

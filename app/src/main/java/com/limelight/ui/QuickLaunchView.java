@@ -70,12 +70,6 @@ public class QuickLaunchView {
         this.quickLaunchManager = QuickLaunchManager.getInstance(activity);
         this.callback = callback;
 
-        // The compact layout leaves out the section's title
-        View title = quickLaunchSection.findViewById(R.id.quickLaunchTitle);
-        if (title != null && UiHelper.isCompactUi(activity)) {
-            title.setVisibility(View.GONE);
-        }
-
         // Set up running status listener
         this.quickLaunchManager.setRunningStatusListener(new QuickLaunchManager.RunningStatusListener() {
             @Override
@@ -250,7 +244,9 @@ public class QuickLaunchView {
     private Button createQuickLaunchButton(final QuickLaunchManager.QuickLaunchItem item) {
         Button button = new Button(activity);
         button.setText(item.getDisplayName());
-        button.setTextSize(12);
+        // As the name was typed, not the button style's all caps
+        button.setAllCaps(false);
+        button.setTextSize(14);
 
         // Set a tag to identify this as a Quick Launch button for context menus
         button.setTag("quicklaunch:" + item.key);
@@ -277,7 +273,7 @@ public class QuickLaunchView {
             button.setMinWidth(0);
             button.setMinimumWidth(0);
             button.setPadding(sidePadding, 0, sidePadding, 0);
-            button.setTextSize(11);
+            button.setTextSize(13);
         }
         button.setLayoutParams(params);
 
