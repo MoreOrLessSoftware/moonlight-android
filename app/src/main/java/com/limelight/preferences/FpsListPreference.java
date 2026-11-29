@@ -9,6 +9,7 @@ import android.widget.EditText;
 
 import com.limelight.R;
 import com.limelight.utils.InputDialogs;
+import com.limelight.utils.UiHelper;
 
 import java.util.Comparator;
 
@@ -48,6 +49,24 @@ public class FpsListPreference extends CustomValueListPreference {
     @Override
     protected CharSequence getPlainEntryName(String value) {
         return getEntryName(getContext(), value);
+    }
+
+    // The title, with the display's refresh rate when the chosen frame rate doesn't fit it.
+    // The list dialog keeps the plain title, since it's taken when this is created, before a
+    // value, while the Custom and Edit list dialogs show this one.
+    @Override
+    public CharSequence getTitle() {
+        CharSequence title = super.getTitle();
+        String value = getValue();
+        if (title == null || value == null || getContext() == null) {
+            return title;
+        }
+        float refreshHz = UiHelper.getDisplayRefreshRate(getContext());
+        if (UiHelper.isFrameRateMatched(PreferenceHelp.parsePositiveInt(value), refreshHz)) {
+            return title;
+        }
+        return getContext().getString(R.string.fps_title_display_mismatch, title,
+                UiHelper.formatRefreshRate(refreshHz));
     }
 
     // A frame rate's entry, like "120 FPS"

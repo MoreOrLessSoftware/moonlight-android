@@ -14,6 +14,7 @@ import android.widget.TextView;
 import com.limelight.R;
 import com.limelight.preferences.OverridePreferencesFragment;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.utils.UiHelper;
 
 // The overrides section of the main screen. Tapping resolution, frame rate, codec, jitter buffer
 // or stats moves to its next option and holding it opens its dialog; tapping bitrate opens its
@@ -44,6 +45,8 @@ public class OverridesView {
     private final TextView resolutionLabel;
     private final View fpsButton;
     private final TextView fpsLabel;
+    // Shown when the frame rate doesn't fit the display's refresh rate
+    private final View fpsWarning;
     private final View bitrateButton;
     private final TextView bitrateLabel;
     private final View jitterBufferButton;
@@ -66,6 +69,7 @@ public class OverridesView {
         this.resolutionLabel = activity.findViewById(R.id.resolutionLabel);
         this.fpsButton = activity.findViewById(R.id.fpsButton);
         this.fpsLabel = activity.findViewById(R.id.fpsLabel);
+        this.fpsWarning = activity.findViewById(R.id.fpsWarning);
         this.bitrateButton = activity.findViewById(R.id.bitrateButton);
         this.bitrateLabel = activity.findViewById(R.id.bitrateLabel);
         this.jitterBufferButton = activity.findViewById(R.id.jitterBufferButton);
@@ -495,6 +499,16 @@ public class OverridesView {
         }
         if (fpsLabel != null) {
             fpsLabel.setText(preferences.getString(OverridePreferencesFragment.PREF_FPS_OVERRIDE, "") + " FPS");
+        }
+        if (fpsWarning != null) {
+            int fps;
+            try {
+                fps = Integer.parseInt(preferences.getString(OverridePreferencesFragment.PREF_FPS_OVERRIDE, ""));
+            } catch (NumberFormatException e) {
+                fps = 0;
+            }
+            boolean matched = UiHelper.isFrameRateMatched(fps, UiHelper.getDisplayRefreshRate(activity));
+            fpsWarning.setVisibility(matched ? View.GONE : View.VISIBLE);
         }
         if (bitrateLabel != null) {
             int bitrateKbps = preferences.getInt(OverridePreferencesFragment.PREF_BITRATE_OVERRIDE, 0);

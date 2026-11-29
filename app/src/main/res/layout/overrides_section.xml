@@ -32,6 +32,16 @@
             style="@style/OverrideButton"
             android:layout_marginEnd="?attr/uiControlGap">
 
+            <!-- Shown when the frame rate doesn't fit the display's refresh rate -->
+            <ImageView
+                android:id="@+id/fpsWarning"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_frame_rate_warning"
+                android:contentDescription="@string/fps_display_mismatch"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/fpsLabel"
                 style="@style/OverrideButtonLabel" />

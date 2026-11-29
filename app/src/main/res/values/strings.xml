@@ -198,6 +198,10 @@
     <string name="resolution_prefix_native_portrait">(Portrait)</string>
     <string name="resolution_scaled_native">%1$d%% of Native</string>
     <string name="fps_suffix_fps">FPS</string>
+    <string name="fps_display_mismatch">Frame rate doesn\'t fit the display\'s refresh rate</string>
+    <!-- The frame rate setting's title when its value doesn't fit the display, like
+         "Video frame rate (display is 60Hz)" -->
+    <string name="fps_title_display_mismatch">%1$s (display is %2$s)</string>
     <string name="fps_custom_entry">Custom (%1$s FPS)</string>
     <string name="custom_value_out_of_range">Enter a number from %1$d to %2$d</string>
     <string name="resolution_custom_entry">Custom (%1$s)</string>
