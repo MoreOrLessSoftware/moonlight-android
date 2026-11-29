@@ -528,6 +528,11 @@ public class PreferenceConfiguration {
     }
 
     private static int getJitterBufferValue(Context context) {
+        return parseJitterBuffer(getJitterBufferSetting(context));
+    }
+
+    // The jitter buffer setting as one of jitter_buffer_values
+    public static String getJitterBufferSetting(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
         // Migrate presets since removed to the one that took their place, so the setting shows
@@ -540,7 +545,12 @@ public class PreferenceConfiguration {
         if (!normalized.equals(str)) {
             prefs.edit().putString(JITTER_BUFFER_PREF_STRING, normalized).apply();
         }
-        return parseJitterBuffer(normalized);
+        return normalized;
+    }
+
+    // Whether the frame pacing setting is Host-synced frame timing, the one mode with a jitter buffer
+    public static boolean isHostTimedFramePacingSet(Context context) {
+        return getFramePacingValue(context) == FRAME_PACING_HOST_TIMED;
     }
 
     // An integer setting stored as a string, or unset if it isn't one in the range

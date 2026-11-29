@@ -18,7 +18,7 @@ Create shortcuts to specific apps on your PC and apply custom streaming settings
 
 Each app can have its own settings for resolution, frame rate, bitrate, codec, frame pacing, HDR, the jitter buffer and more, and apps that have them are marked with a gear. The app list has a card view that shows each app's overrides, and a PC's apps replace the PC list when you open it.
 
-Quick overrides for the codec, bitrate (up to 2500 Mbps, with per-codec values and a Custom button) and performance stats, shown above the apps in the screenshot above, supersede any per-app or Quick Launch setting while they are on.
+Quick overrides for the codec, bitrate (up to 2500 Mbps, with per-codec values and a Custom button), the jitter buffer (with Host-synced frame timing) and performance stats, shown above the apps in the screenshot above, supersede any per-app or Quick Launch setting while they are on.
 
 ### Overlay Menu
 

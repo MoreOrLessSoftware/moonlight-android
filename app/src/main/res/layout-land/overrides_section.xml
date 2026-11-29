@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Overrides Section Layout - Landscape, as many to a row as fit. Tapping resolution,
-     frame rate, codec or stats moves to the next option and holding it opens its dialog;
+     frame rate, codec, jitter buffer or stats moves to the next option and holding it opens its dialog;
      tapping bitrate opens its dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -57,6 +57,19 @@
 
             <TextView
                 android:id="@+id/bitrateLabel"
+                style="@style/OverrideButtonLabel" />
+
+        </LinearLayout>
+
+        <!-- Only while the frame pacing setting is Host-synced -->
+        <LinearLayout
+            android:id="@+id/jitterBufferButton"
+            style="@style/OverrideButton"
+            android:layout_marginEnd="?attr/uiControlGap"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/jitterBufferLabel"
                 style="@style/OverrideButtonLabel" />
 
         </LinearLayout>

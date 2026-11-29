@@ -14,6 +14,7 @@ public class AppPreferences {
     private static final String PREF_CODEC_OVERRIDE = "codec_override"; // Global codec override
     private static final String PREF_RESOLUTION_OVERRIDE = "resolution_override"; // Global resolution override, like 1920x1080
     private static final String PREF_FPS_OVERRIDE = "fps_override"; // Global frame rate override
+    private static final String PREF_JITTER_BUFFER_OVERRIDE = "jitter_buffer_override_preset"; // Global jitter buffer override, one of jitter_buffer_values
     private static final String PREF_OVERRIDES_ENABLED = "overrides_enabled"; // Whether overrides section is enabled
     private static final String PREF_OVERRIDES_PARTIAL = "overrides_partial"; // Whether only codec, bitrate and stats overrides apply
 
@@ -292,6 +293,14 @@ public class AppPreferences {
             int bitrateOverride = defaultPrefs.getInt(PREF_BITRATE_OVERRIDE, 0);
             if (bitrateOverride > 0) {
                 config.bitrate = bitrateOverride;
+            }
+
+            // Apply global jitter buffer override. Its button only shows while the frame pacing
+            // setting is Host-synced, so it's left out otherwise, even for an app set to Host-synced.
+            String jitterBufferOverride = defaultPrefs.getString(PREF_JITTER_BUFFER_OVERRIDE, null);
+            if (PreferenceConfiguration.normalizeJitterBuffer(jitterBufferOverride) != null &&
+                    PreferenceConfiguration.isHostTimedFramePacingSet(context)) {
+                config.jitterBuffer = PreferenceConfiguration.parseJitterBuffer(jitterBufferOverride);
             }
 
             // Apply global performance overlay override

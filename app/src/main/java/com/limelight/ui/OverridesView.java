@@ -15,11 +15,16 @@ import com.limelight.R;
 import com.limelight.preferences.OverridePreferencesFragment;
 import com.limelight.preferences.PreferenceConfiguration;
 
-// The overrides section of the main screen. Tapping resolution, frame rate, codec or stats
-// moves to its next option and holding it opens its dialog; tapping bitrate opens its dialog.
-// Resolution, frame rate and bitrate open the same dialogs as their settings.
+// The overrides section of the main screen. Tapping resolution, frame rate, codec, jitter buffer
+// or stats moves to its next option and holding it opens its dialog; tapping bitrate opens its
+// dialog. Resolution, frame rate and bitrate open the same dialogs as their settings. The jitter
+// buffer only shows while the frame pacing setting is Host-synced.
 public class OverridesView {
     public static final String PREF_PERF_OVERLAY_OVERRIDE = "perf_overlay_override";
+    // One of jitter_buffer_values
+    public static final String PREF_JITTER_BUFFER_OVERRIDE = "jitter_buffer_override_preset";
+    // An int from an earlier jitter buffer override, since removed
+    private static final String PREF_LEGACY_JITTER_BUFFER_OVERRIDE = "jitter_buffer_override";
     public static final String PREF_OVERRIDES_ENABLED = "overrides_enabled";
     // With the overrides on, whether only codec, bitrate and stats apply, leaving the
     // resolution and frame rate to the settings
@@ -41,6 +46,8 @@ public class OverridesView {
     private final TextView fpsLabel;
     private final View bitrateButton;
     private final TextView bitrateLabel;
+    private final View jitterBufferButton;
+    private final TextView jitterBufferLabel;
     private ImageView overridesToggleButton;
     private final SharedPreferences preferences;
     private final OverridePreferencesFragment overridePreferences;
@@ -60,10 +67,13 @@ public class OverridesView {
         this.fpsLabel = activity.findViewById(R.id.fpsLabel);
         this.bitrateButton = activity.findViewById(R.id.bitrateButton);
         this.bitrateLabel = activity.findViewById(R.id.bitrateLabel);
+        this.jitterBufferButton = activity.findViewById(R.id.jitterBufferButton);
+        this.jitterBufferLabel = activity.findViewById(R.id.jitterBufferLabel);
 
         // The overrides have no default, so they start from the settings
         OverridePreferencesFragment.setInitialValues(activity);
         setInitialPerfOverlayOverride();
+        setInitialJitterBufferOverride();
         this.overridePreferences = attachOverridePreferences();
 
         initializeButtons();
@@ -134,6 +144,12 @@ public class OverridesView {
         }
         if (fpsButton != null) {
             fpsButton.setVisibility(resolutionVisibility);
+        }
+
+        // The jitter buffer only applies to Host-synced frame timing
+        if (jitterBufferButton != null) {
+            jitterBufferButton.setVisibility(PreferenceConfiguration.isHostTimedFramePacingSet(activity) ?
+                    View.VISIBLE : View.GONE);
         }
     }
 
@@ -251,6 +267,29 @@ public class OverridesView {
                 overridePreferences.showBitrateSelector();
             }
         }, null);
+
+        setActions(jitterBufferButton, new Runnable() {
+            @Override
+            public void run() {
+                String[] values = getJitterBufferValues();
+                int current = indexOf(values, getJitterBufferOverride());
+                setJitterBufferOverride(values[(current + 1) % values.length]);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                showJitterBufferDialog();
+            }
+        });
+    }
+
+    private static int indexOf(String[] values, String value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     private static int indexOf(int[] values, int value) {
@@ -335,6 +374,58 @@ public class OverridesView {
                 .show();
     }
 
+    // The jitter buffer override has no default either, so it starts from the settings
+    private void setInitialJitterBufferOverride() {
+        if (preferences.contains(PREF_LEGACY_JITTER_BUFFER_OVERRIDE)) {
+            preferences.edit().remove(PREF_LEGACY_JITTER_BUFFER_OVERRIDE).apply();
+        }
+
+        String override = preferences.getString(PREF_JITTER_BUFFER_OVERRIDE, null);
+        String normalized = PreferenceConfiguration.normalizeJitterBuffer(override);
+        if (normalized == null) {
+            normalized = PreferenceConfiguration.getJitterBufferSetting(activity);
+        }
+        if (!normalized.equals(override)) {
+            preferences.edit().putString(PREF_JITTER_BUFFER_OVERRIDE, normalized).apply();
+        }
+    }
+
+    private String getJitterBufferOverride() {
+        return preferences.getString(PREF_JITTER_BUFFER_OVERRIDE, "");
+    }
+
+    private String[] getJitterBufferValues() {
+        return activity.getResources().getStringArray(R.array.jitter_buffer_values);
+    }
+
+    private String[] getJitterBufferNames() {
+        return activity.getResources().getStringArray(R.array.jitter_buffer_names);
+    }
+
+    private void setJitterBufferOverride(String value) {
+        preferences.edit()
+                .putString(PREF_JITTER_BUFFER_OVERRIDE, value)
+                .apply();
+        updateLabels();
+    }
+
+    private void showJitterBufferDialog() {
+        final String[] values = getJitterBufferValues();
+
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.title_jitter_buffer)
+                .setSingleChoiceItems(getJitterBufferNames(), indexOf(values, getJitterBufferOverride()),
+                        new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        setJitterBufferOverride(values[which]);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private int getCodec() {
         int codec = preferences.getInt(OverridePreferencesFragment.PREF_CODEC_OVERRIDE, 1);
         return codec >= 1 && codec < CODEC_LABELS.length ? codec : 1;
@@ -397,6 +488,10 @@ public class OverridesView {
         if (bitrateLabel != null) {
             int bitrateKbps = preferences.getInt(OverridePreferencesFragment.PREF_BITRATE_OVERRIDE, 0);
             bitrateLabel.setText(String.format("%d Mbps", bitrateKbps / 1000));
+        }
+        if (jitterBufferLabel != null) {
+            String name = getJitterBufferNames()[indexOf(getJitterBufferValues(), getJitterBufferOverride())];
+            jitterBufferLabel.setText("Jitter: " + name);
         }
     }
 
