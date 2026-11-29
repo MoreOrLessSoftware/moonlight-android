@@ -32,6 +32,14 @@ public class SeekBarPreference extends DialogPreference
         int getRecommendedBitrate();
     }
 
+    // Says whether a bitrate is for PyroWave, for a setting whose codec isn't the global one
+    public interface PyrowaveProvider {
+        boolean isPyrowave();
+    }
+
+    // PyroWave needs far more bitrate than the other codecs, so its slider goes further. In Kbps.
+    private static final int PYROWAVE_MAX_KBPS = 1000000;
+
     private static final String ANDROID_SCHEMA_URL = "http://schemas.android.com/apk/res/android";
     private static final String SEEKBAR_SCHEMA_URL = "http://schemas.moonlight-stream.com/apk/res/seekbar";
 
@@ -50,6 +58,9 @@ public class SeekBarPreference extends DialogPreference
     private final boolean allowCustom;
     private final boolean showRecommendedBitrate;
     private RecommendedBitrateProvider recommendedBitrateProvider;
+    private PyrowaveProvider pyrowaveProvider;
+    // The open dialog's slider max, larger for PyroWave
+    private int dialogMax;
     // When set, a value of 0 means this isn't set, and shows as this
     private CharSequence unsetName;
     // Whether tapping this goes straight to entering a value, without the slider
@@ -102,6 +113,8 @@ public class SeekBarPreference extends DialogPreference
     protected View onCreateDialogView() {
         sliderTouched = false;
 
+        dialogMax = isForPyrowave() ? Math.max(maxValue, PYROWAVE_MAX_KBPS) : maxValue;
+
         LinearLayout.LayoutParams params;
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -137,14 +150,15 @@ public class SeekBarPreference extends DialogPreference
                     sliderTouched = true;
                 }
 
-                int roundedValue = ((value + (stepSize - 1))/stepSize)*stepSize;
+                // Only moves snap to the step, so a starting value between steps shows as it is
+                int roundedValue = b ? ((value + (stepSize - 1))/stepSize)*stepSize : value;
                 if (roundedValue != value) {
                     seekBar.setProgress(roundedValue);
                     return;
                 }
 
                 // A custom value above the slider's max is clamped by the SeekBar; show the real value
-                if (!sliderTouched && dialogStartValue > maxValue) {
+                if (!sliderTouched && dialogStartValue > dialogMax) {
                     roundedValue = dialogStartValue;
                     value = dialogStartValue;
                 }
@@ -198,7 +212,7 @@ public class SeekBarPreference extends DialogPreference
         dialogStartValue = currentValue == 0 && showRecommendedBitrate ?
                 getRecommendedBitrate() : currentValue;
 
-        seekBar.setMax(maxValue);
+        seekBar.setMax(dialogMax);
         if (keyStepSize != 0) {
             seekBar.setKeyProgressIncrement(keyStepSize);
         }
@@ -218,6 +232,18 @@ public class SeekBarPreference extends DialogPreference
     public void setRecommendedBitrateProvider(RecommendedBitrateProvider provider) {
         recommendedBitrateProvider = provider;
         notifyChanged();
+    }
+
+    public void setPyrowaveProvider(PyrowaveProvider provider) {
+        pyrowaveProvider = provider;
+    }
+
+    // Without a provider, only the bitrate setting follows the global codec
+    private boolean isForPyrowave() {
+        if (pyrowaveProvider != null) {
+            return pyrowaveProvider.isPyrowave();
+        }
+        return showRecommendedBitrate && PreferenceConfiguration.isPyrowaveSet(context);
     }
 
     // Lets this be unset, with a value of 0, shown as the given name
@@ -256,7 +282,7 @@ public class SeekBarPreference extends DialogPreference
     @Override
     protected void onBindDialogView(View v) {
         super.onBindDialogView(v);
-        seekBar.setMax(maxValue);
+        seekBar.setMax(dialogMax);
         if (keyStepSize != 0) {
             seekBar.setKeyProgressIncrement(keyStepSize);
         }
@@ -366,7 +392,7 @@ public class SeekBarPreference extends DialogPreference
         // or the recommendation if this is unset
         int shownValue;
         if (getDialog() != null && getDialog().isShowing()) {
-            shownValue = (!sliderTouched && dialogStartValue > maxValue) ? dialogStartValue : seekBar.getProgress();
+            shownValue = (!sliderTouched && dialogStartValue > dialogMax) ? dialogStartValue : seekBar.getProgress();
         }
         else if (currentValue == 0 && showRecommendedBitrate) {
             shownValue = getRecommendedBitrate();
@@ -443,7 +469,7 @@ public class SeekBarPreference extends DialogPreference
             @Override
             public void onClick(View view) {
                 // Keep an out-of-range starting value unless the slider was actually moved
-                boolean keepStart = !sliderTouched && dialogStartValue > maxValue;
+                boolean keepStart = !sliderTouched && dialogStartValue > dialogMax;
                 saveValueAndClose(keepStart ? dialogStartValue : seekBar.getProgress());
             }
         });

@@ -61,6 +61,16 @@ public class OverridePreferencesFragment extends PreferenceFragment {
         findPreference(PREF_FPS_OVERRIDE).setOnPreferenceChangeListener(notifyOnChange);
         findPreference(PREF_BITRATE_OVERRIDE).setOnPreferenceChangeListener(notifyOnChange);
 
+        // The bitrate slider follows the codec override
+        ((SeekBarPreference) findPreference(PREF_BITRATE_OVERRIDE)).setPyrowaveProvider(
+                new SeekBarPreference.PyrowaveProvider() {
+                    @Override
+                    public boolean isPyrowave() {
+                        return PreferenceManager.getDefaultSharedPreferences(getActivity())
+                                .getInt(PREF_CODEC_OVERRIDE, 0) == CODEC_PYROWAVE;
+                    }
+                });
+
         refresh();
     }
 

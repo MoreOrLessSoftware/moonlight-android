@@ -447,6 +447,11 @@ public class PreferenceConfiguration {
                 prefs.getString(VIDEO_FORMAT_PREF_STRING, DEFAULT_VIDEO_FORMAT));
     }
 
+    // Whether the codec setting is PyroWave
+    public static boolean isPyrowaveSet(Context context) {
+        return getVideoFormatValue(context) == FormatOption.FORCE_PYROWAVE;
+    }
+
     private static FormatOption getVideoFormatValue(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return parseVideoFormat(prefs.getString(VIDEO_FORMAT_PREF_STRING, DEFAULT_VIDEO_FORMAT));
