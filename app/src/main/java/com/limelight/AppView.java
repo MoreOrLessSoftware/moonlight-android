@@ -80,6 +80,7 @@ public class AppView {
     private final static int HIDE_APP_ID = 7;
     private final static int APP_SETTINGS_ID = 8;
     private final static int ADD_QUICK_LAUNCH_ID = 9;
+    private final static int RUN_WITH_APP_SETTINGS_ID = 10;
 
     public final static int REQUEST_APP_SETTINGS = 1001;
 
@@ -314,6 +315,16 @@ public class AppView {
             }
         }
 
+        // Starting with the app's own settings that the overrides replace. Not for the running
+        // app, since resuming it keeps the settings it was started with.
+        if (lastRunningAppId != selectedApp.app.getAppId()) {
+            String replaced = appGridAdapter.describeReplacedSettings(selectedApp.app);
+            if (replaced != null) {
+                menu.add(Menu.NONE, RUN_WITH_APP_SETTINGS_ID, 2,
+                        activity.getResources().getString(R.string.applist_menu_run_with, replaced));
+            }
+        }
+
         // Only show the hide checkbox if this is not the currently running app or it's already hidden
         if (lastRunningAppId != selectedApp.app.getAppId() || selectedApp.isHidden) {
             MenuItem hideAppItem = menu.add(Menu.NONE, HIDE_APP_ID, 3, activity.getResources().getString(R.string.applist_menu_hide_app));
@@ -352,6 +363,21 @@ public class AppView {
                         ServerHelper.doStart(activity, app.app, computer, managerBinder);
                     }
                 }, null);
+                return true;
+
+            case RUN_WITH_APP_SETTINGS_ID:
+                if (lastRunningAppId != 0) {
+                    // Another app is running, so this quits it first, as Quit and Start does
+                    UiHelper.displayQuitConfirmationDialog(activity, new Runnable() {
+                        @Override
+                        public void run() {
+                            ServerHelper.doStartWithAppSettings(activity, app.app, computer, managerBinder);
+                        }
+                    }, null);
+                }
+                else {
+                    ServerHelper.doStartWithAppSettings(activity, app.app, computer, managerBinder);
+                }
                 return true;
 
             case START_OR_RESUME_ID:

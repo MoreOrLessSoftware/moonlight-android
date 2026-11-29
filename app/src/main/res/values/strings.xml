@@ -145,6 +145,9 @@
     <string name="applist_menu_resume">Resume Session</string>
     <string name="applist_menu_quit">Quit Session</string>
     <string name="applist_menu_quit_and_start">Quit Current Game and Start</string>
+    <!-- Starts an app with its own settings that the overrides would replace, like
+         "Run with 2560×1440, 120 FPS" -->
+    <string name="applist_menu_run_with">Run with %1$s</string>
     <string name="applist_menu_cancel">Cancel</string>
     <string name="applist_menu_details">View Details</string>
     <string name="applist_menu_scut">Create Shortcut</string>

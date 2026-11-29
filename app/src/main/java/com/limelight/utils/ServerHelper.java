@@ -108,6 +108,19 @@ public class ServerHelper {
         parent.startActivity(createStartIntent(parent, app, computer, managerBinder, quickLaunchAppKey));
     }
 
+    // Starts an app with its own settings winning over the overrides
+    public static void doStartWithAppSettings(Activity parent, NvApp app, ComputerDetails computer,
+                                              ComputerManagerService.ComputerManagerBinder managerBinder) {
+        if (computer.state == ComputerDetails.State.OFFLINE || computer.activeAddress == null) {
+            Toast.makeText(parent, parent.getResources().getString(R.string.pair_pc_offline), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent intent = createStartIntent(parent, app, computer, managerBinder);
+        intent.putExtra(Game.EXTRA_APP_SETTINGS_FIRST, true);
+        parent.startActivity(intent);
+    }
+
     public static void doNetworkTest(final Activity parent) {
         new Thread(new Runnable() {
             @Override

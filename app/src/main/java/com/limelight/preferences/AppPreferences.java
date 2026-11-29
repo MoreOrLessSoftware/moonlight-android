@@ -134,6 +134,13 @@ public class AppPreferences {
     }
 
     public static PreferenceConfiguration getEffectivePreferences(Context context, String appKey, String appKey2, boolean applyOverrides) {
+        return getEffectivePreferences(context, appKey, appKey2, applyOverrides, false);
+    }
+
+    // With appSettingsFirst, the app's own settings win over the overrides, which still apply
+    // to the settings the app leaves to the global ones
+    public static PreferenceConfiguration getEffectivePreferences(Context context, String appKey, String appKey2,
+                                                                  boolean applyOverrides, boolean appSettingsFirst) {
         // Load quick launch settings (appKey2), app settings (appKey), and global settings
         AppSettings quickLaunchSettings = null;
         if (appKey2 != null) {
@@ -144,7 +151,7 @@ public class AppPreferences {
         // If both quick launch and app use global settings, return global config directly
         if ((quickLaunchSettings == null || quickLaunchSettings.useGlobalSettings) && appSettings.useGlobalSettings) {
             PreferenceConfiguration config = PreferenceConfiguration.readPreferences(context);
-            return applyOverrides ? applyPreferenceOverrides(context, config) : config;
+            return applyOverrides ? applyPreferenceOverrides(context, config, appSettingsFirst ? appSettings : null) : config;
         }
 
         // Start with global settings as the base
@@ -260,7 +267,7 @@ public class AppPreferences {
             config.jitterBuffer = PreferenceConfiguration.parseJitterBuffer(jitterBufferValue);
         }
 
-        return applyOverrides ? applyPreferenceOverrides(context, config) : config;
+        return applyOverrides ? applyPreferenceOverrides(context, config, appSettingsFirst ? appSettings : null) : config;
     }
 
     // What the overrides section is replacing right now: the settings whose buttons show, with
@@ -314,6 +321,32 @@ public class AppPreferences {
         public boolean replacesPerfOverlay(String appEnablePerfOverlay) {
             return perfOverlayMode != null &&
                     !"off".equals(perfOverlayMode) != Boolean.parseBoolean(appEnablePerfOverlay);
+        }
+
+        // Leaves out the overrides for the settings an app sets, so its own values win
+        void yieldTo(AppSettings settings) {
+            if (settings == null || settings.useGlobalSettings) {
+                return;
+            }
+            if (settings.resolution != null) {
+                width = 0;
+                height = 0;
+            }
+            if (settings.fps > 0) {
+                fps = 0;
+            }
+            if (settings.videoFormat != null) {
+                videoFormat = null;
+            }
+            if (settings.bitrate > 0) {
+                bitrate = 0;
+            }
+            if (settings.jitterBuffer != null) {
+                jitterBuffer = null;
+            }
+            if (settings.enablePerfOverlay != null) {
+                perfOverlayMode = null;
+            }
         }
     }
 
@@ -393,8 +426,11 @@ public class AppPreferences {
     }
 
     // The overrides take precedence over every other setting while they're on
-    private static PreferenceConfiguration applyPreferenceOverrides(Context context, PreferenceConfiguration config) {
+    // With appSettings, the overrides for the settings that app sets are left out
+    private static PreferenceConfiguration applyPreferenceOverrides(Context context, PreferenceConfiguration config,
+                                                                    AppSettings appSettings) {
         ActiveOverrides active = getActiveOverrides(context);
+        active.yieldTo(appSettings);
 
         if (active.width > 0) {
             config.width = active.width;

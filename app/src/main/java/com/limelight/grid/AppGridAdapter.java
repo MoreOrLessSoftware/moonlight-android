@@ -18,6 +18,7 @@ import com.limelight.grid.assets.DiskAssetLoader;
 import com.limelight.grid.assets.MemoryAssetLoader;
 import com.limelight.grid.assets.NetworkAssetLoader;
 import com.limelight.nvstream.http.ComputerDetails;
+import com.limelight.nvstream.http.NvApp;
 import com.limelight.preferences.AppPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.UiHelper;
@@ -263,34 +264,44 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         }
     }
 
-    // A short summary of the settings this app overrides, e.g. "2560×1440 · 120 FPS · 50 Mbps".
-    // Those the overrides section replaces with a different value are struck through, since it
-    // takes precedence.
-    private CharSequence describeOverrides(AppPreferences.AppSettings settings, AppPreferences.ActiveOverrides active) {
-        SpannableStringBuilder text = new SpannableStringBuilder();
+    // One of an app's settings as shown on its card, and whether the overrides section
+    // replaces it with a different value
+    private static class SettingPart {
+        final String text;
+        final boolean replaced;
+
+        SettingPart(String text, boolean replaced) {
+            this.text = text;
+            this.replaced = replaced;
+        }
+    }
+
+    // The settings this app sets, in the order they're shown
+    private List<SettingPart> describeSettings(AppPreferences.AppSettings settings, AppPreferences.ActiveOverrides active) {
+        List<SettingPart> parts = new ArrayList<>();
 
         if (settings.resolution != null) {
-            addPart(text, settings.resolution.replace('x', '×'),
-                    active.replacesResolution(settings.resolution));
+            parts.add(new SettingPart(settings.resolution.replace('x', '×'),
+                    active.replacesResolution(settings.resolution)));
         }
         if (settings.fps > 0) {
-            addPart(text, settings.fps + " FPS", active.replacesFps(settings.fps));
+            parts.add(new SettingPart(settings.fps + " FPS", active.replacesFps(settings.fps)));
         }
         if (settings.videoFormat != null) {
-            addPart(text, describeVideoFormat(settings.videoFormat),
-                    active.replacesVideoFormat(settings.videoFormat));
+            parts.add(new SettingPart(describeVideoFormat(settings.videoFormat),
+                    active.replacesVideoFormat(settings.videoFormat)));
         }
         if (settings.bitrate > 0) {
             // Bitrates are saved in Kbps
-            addPart(text, UiHelper.formatRate(settings.bitrate / 1000.0, " Mbps"),
-                    active.replacesBitrate(settings.bitrate));
+            parts.add(new SettingPart(UiHelper.formatRate(settings.bitrate / 1000.0, " Mbps"),
+                    active.replacesBitrate(settings.bitrate)));
         }
         if (settings.framePacing != null) {
             String[] names = context.getResources().getStringArray(R.array.video_frame_pacing_names);
             String[] values = context.getResources().getStringArray(R.array.video_frame_pacing_values);
             for (int i = 0; i < values.length; i++) {
                 if (values[i].equals(settings.framePacing)) {
-                    addPart(text, names[i], false);
+                    parts.add(new SettingPart(names[i], false));
                     break;
                 }
             }
@@ -301,34 +312,61 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
             for (int i = 0; i < values.length; i++) {
                 if (values[i].equals(settings.jitterBuffer)) {
                     // Without a "(Recommended)" tag, which doesn't fit on a card
-                    addPart(text, "Jitter: " + names[i].replaceAll(" \\(.*\\)$", ""),
-                            active.replacesJitterBuffer(settings.jitterBuffer));
+                    parts.add(new SettingPart("Jitter: " + names[i].replaceAll(" \\(.*\\)$", ""),
+                            active.replacesJitterBuffer(settings.jitterBuffer)));
                     break;
                 }
             }
         }
         if (settings.actualDisplayRefreshRate > 0) {
-            addPart(text, "Display " + UiHelper.formatRefreshRate(settings.actualDisplayRefreshRate), false);
+            parts.add(new SettingPart("Display " + UiHelper.formatRefreshRate(settings.actualDisplayRefreshRate), false));
         }
         if (settings.enableHdr != null) {
-            addPart(text, Boolean.parseBoolean(settings.enableHdr) ? "HDR on" : "HDR off", false);
+            parts.add(new SettingPart(Boolean.parseBoolean(settings.enableHdr) ? "HDR on" : "HDR off", false));
         }
         if (settings.enablePerfOverlay != null) {
-            addPart(text, Boolean.parseBoolean(settings.enablePerfOverlay) ? "Perf overlay on" : "Perf overlay off",
-                    active.replacesPerfOverlay(settings.enablePerfOverlay));
+            parts.add(new SettingPart(Boolean.parseBoolean(settings.enablePerfOverlay) ? "Perf overlay on" : "Perf overlay off",
+                    active.replacesPerfOverlay(settings.enablePerfOverlay)));
         }
 
+        return parts;
+    }
+
+    // A short summary of the settings this app overrides, e.g. "2560×1440 · 120 FPS · 50 Mbps".
+    // Those the overrides section replaces with a different value are struck through, since it
+    // takes precedence.
+    private CharSequence describeOverrides(AppPreferences.AppSettings settings, AppPreferences.ActiveOverrides active) {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        for (SettingPart part : describeSettings(settings, active)) {
+            if (text.length() > 0) {
+                text.append(" · ");
+            }
+            int start = text.length();
+            text.append(part.text);
+            if (part.replaced) {
+                text.setSpan(new StrikethroughSpan(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
         return text;
     }
 
-    private static void addPart(SpannableStringBuilder text, String part, boolean struckThrough) {
-        if (text.length() > 0) {
-            text.append(" · ");
+    // The app's settings that the overrides section replaces, as struck through on its card,
+    // like "2560×1440, 120 FPS", or null if there are none
+    public String describeReplacedSettings(NvApp app) {
+        AppPreferences.AppSettings settings = AppPreferences.getAppSettings(context, computer.uuid + ":" + app.getAppId());
+        if (settings.useGlobalSettings) {
+            return null;
         }
-        int start = text.length();
-        text.append(part);
-        if (struckThrough) {
-            text.setSpan(new StrikethroughSpan(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        StringBuilder text = new StringBuilder();
+        for (SettingPart part : describeSettings(settings, AppPreferences.getActiveOverrides(context))) {
+            if (part.replaced) {
+                if (text.length() > 0) {
+                    text.append(", ");
+                }
+                text.append(part.text);
+            }
         }
+        return text.length() > 0 ? text.toString() : null;
     }
 }
