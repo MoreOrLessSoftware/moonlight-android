@@ -5,34 +5,34 @@
     android:layout_height="match_parent"
     tools:context=".PcView" >
 
-    <!-- Quick Launch Section. No bottom margin, since its buttons' own insets
-         already make its gap to the overrides about the same as the overrides' gap to the apps. -->
-    <include layout="@layout/quick_launch_section"
+    <!-- Overrides Section -->
+    <include layout="@layout/overrides_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/settingsButton"
         android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true"
         android:layout_alignParentRight="true"
-        android:layout_alignParentEnd="true"/>
+        android:layout_alignParentEnd="true"
+        android:layout_marginBottom="?attr/uiSectionGap"/>
 
-    <!-- Overrides Section -->
-    <include layout="@layout/overrides_section"
+    <!-- Quick Launch Section. No bottom margin, since its buttons' own insets
+         already make its gap to the apps about the same as the overrides' gap below them. -->
+    <include layout="@layout/quick_launch_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/quickLaunchSection"
+        android:layout_below="@+id/overridesSection"
         android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true"
         android:layout_alignParentRight="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginBottom="?attr/uiSectionGap"/>
+        android:layout_alignParentEnd="true"/>
 
     <RelativeLayout
         android:id="@+id/pcFragmentContainer"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:layout_below="@+id/overridesSection"
+        android:layout_below="@+id/quickLaunchSection"
         android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true"
         android:layout_alignParentRight="true"
