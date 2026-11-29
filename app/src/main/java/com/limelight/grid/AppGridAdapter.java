@@ -2,7 +2,9 @@ package com.limelight.grid;
 
 import android.content.Context;
 import android.graphics.BitmapFactory;
-import android.text.TextUtils;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.StrikethroughSpan;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -222,9 +224,10 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         }
         TextView cardDetails = parentView.findViewById(R.id.card_details);
         if (cardDetails != null) {
-            String overrides = appSettings.useGlobalSettings ? "" : describeOverrides(appSettings);
+            CharSequence overrides = appSettings.useGlobalSettings ? "" :
+                    describeOverrides(appSettings, AppPreferences.getActiveOverrides(context));
             cardDetails.setText(overrides);
-            cardDetails.setVisibility(overrides.isEmpty() ? View.GONE : View.VISIBLE);
+            cardDetails.setVisibility(overrides.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
         // Show settings indicator if app has custom settings (use global settings is false)
@@ -260,29 +263,34 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         }
     }
 
-    // A short summary of the settings this app overrides, e.g. "2560×1440 · 120 FPS · 50 Mbps"
-    private String describeOverrides(AppPreferences.AppSettings settings) {
-        List<String> parts = new ArrayList<>();
+    // A short summary of the settings this app overrides, e.g. "2560×1440 · 120 FPS · 50 Mbps".
+    // Those the overrides section replaces with a different value are struck through, since it
+    // takes precedence.
+    private CharSequence describeOverrides(AppPreferences.AppSettings settings, AppPreferences.ActiveOverrides active) {
+        SpannableStringBuilder text = new SpannableStringBuilder();
 
         if (settings.resolution != null) {
-            parts.add(settings.resolution.replace('x', '×'));
+            addPart(text, settings.resolution.replace('x', '×'),
+                    active.replacesResolution(settings.resolution));
         }
         if (settings.fps > 0) {
-            parts.add(settings.fps + " FPS");
+            addPart(text, settings.fps + " FPS", active.replacesFps(settings.fps));
         }
         if (settings.videoFormat != null) {
-            parts.add(describeVideoFormat(settings.videoFormat));
+            addPart(text, describeVideoFormat(settings.videoFormat),
+                    active.replacesVideoFormat(settings.videoFormat));
         }
         if (settings.bitrate > 0) {
             // Bitrates are saved in Kbps
-            parts.add(UiHelper.formatRate(settings.bitrate / 1000.0, " Mbps"));
+            addPart(text, UiHelper.formatRate(settings.bitrate / 1000.0, " Mbps"),
+                    active.replacesBitrate(settings.bitrate));
         }
         if (settings.framePacing != null) {
             String[] names = context.getResources().getStringArray(R.array.video_frame_pacing_names);
             String[] values = context.getResources().getStringArray(R.array.video_frame_pacing_values);
             for (int i = 0; i < values.length; i++) {
                 if (values[i].equals(settings.framePacing)) {
-                    parts.add(names[i]);
+                    addPart(text, names[i], false);
                     break;
                 }
             }
@@ -293,21 +301,34 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
             for (int i = 0; i < values.length; i++) {
                 if (values[i].equals(settings.jitterBuffer)) {
                     // Without a "(Recommended)" tag, which doesn't fit on a card
-                    parts.add("Jitter: " + names[i].replaceAll(" \\(.*\\)$", ""));
+                    addPart(text, "Jitter: " + names[i].replaceAll(" \\(.*\\)$", ""),
+                            active.replacesJitterBuffer(settings.jitterBuffer));
                     break;
                 }
             }
         }
         if (settings.actualDisplayRefreshRate > 0) {
-            parts.add("Display " + UiHelper.formatRefreshRate(settings.actualDisplayRefreshRate));
+            addPart(text, "Display " + UiHelper.formatRefreshRate(settings.actualDisplayRefreshRate), false);
         }
         if (settings.enableHdr != null) {
-            parts.add(Boolean.parseBoolean(settings.enableHdr) ? "HDR on" : "HDR off");
+            addPart(text, Boolean.parseBoolean(settings.enableHdr) ? "HDR on" : "HDR off", false);
         }
         if (settings.enablePerfOverlay != null) {
-            parts.add(Boolean.parseBoolean(settings.enablePerfOverlay) ? "Perf overlay on" : "Perf overlay off");
+            addPart(text, Boolean.parseBoolean(settings.enablePerfOverlay) ? "Perf overlay on" : "Perf overlay off",
+                    active.replacesPerfOverlay(settings.enablePerfOverlay));
         }
 
-        return TextUtils.join(" · ", parts);
+        return text;
+    }
+
+    private static void addPart(SpannableStringBuilder text, String part, boolean struckThrough) {
+        if (text.length() > 0) {
+            text.append(" · ");
+        }
+        int start = text.length();
+        text.append(part);
+        if (struckThrough) {
+            text.setSpan(new StrikethroughSpan(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
     }
 }

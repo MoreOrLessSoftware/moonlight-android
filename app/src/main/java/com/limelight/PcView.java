@@ -233,6 +233,14 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
 
         // Initialize Overrides section
         overridesView = new OverridesView(this);
+        overridesView.setShownOverridesListener(new Runnable() {
+            @Override
+            public void run() {
+                if (appView != null) {
+                    appView.onShownOverridesChanged();
+                }
+            }
+        });
 
         // Setup overrides toggle button
         ImageView overridesToggleButton = findViewById(R.id.overridesToggleButton);

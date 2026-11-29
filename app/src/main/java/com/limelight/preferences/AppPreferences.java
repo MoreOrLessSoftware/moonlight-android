@@ -263,77 +263,157 @@ public class AppPreferences {
         return applyOverrides ? applyPreferenceOverrides(context, config) : config;
     }
 
-    private static PreferenceConfiguration applyPreferenceOverrides(Context context, PreferenceConfiguration config) {
-        // Apply global overrides only if overrides are enabled (highest priority)
-        // This override applies to all streams regardless of other settings
-        SharedPreferences defaultPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean overridesEnabled = defaultPrefs.getBoolean(PREF_OVERRIDES_ENABLED, false);
+    // What the overrides section is replacing right now: the settings whose buttons show, with
+    // their values. Each is 0 or null when it isn't replacing anything.
+    public static class ActiveOverrides {
+        public int width;
+        public int height;
+        public int fps;
+        // One of the video format values: forceh265, forceav1 or forcepyrowave
+        public String videoFormat;
+        // In Kbps
+        public int bitrate;
+        // One of jitter_buffer_values
+        public String jitterBuffer;
+        // One of perf_overlay_mode_values
+        public String perfOverlayMode;
 
-        if (overridesEnabled) {
-            // Apply global resolution and frame rate overrides, unless only the others are on
-            boolean partial = defaultPrefs.getBoolean(PREF_OVERRIDES_PARTIAL, false);
-            String resolutionOverride = partial ? null : defaultPrefs.getString(PREF_RESOLUTION_OVERRIDE, null);
+        // Whether each replaces an app's setting with a different value. App settings use the
+        // AppSettings forms.
+        public boolean replacesResolution(String resolution) {
+            if (width <= 0) {
+                return false;
+            }
+            try {
+                return PreferenceConfiguration.getWidthFromResolutionString(resolution) != width ||
+                        PreferenceConfiguration.getHeightFromResolutionString(resolution) != height;
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+
+        public boolean replacesFps(int appFps) {
+            return fps > 0 && fps != appFps;
+        }
+
+        public boolean replacesVideoFormat(String appVideoFormat) {
+            return videoFormat != null && !videoFormat.equals(appVideoFormat);
+        }
+
+        public boolean replacesBitrate(int appBitrate) {
+            return bitrate > 0 && bitrate != appBitrate;
+        }
+
+        public boolean replacesJitterBuffer(String appJitterBuffer) {
+            return jitterBuffer != null &&
+                    !jitterBuffer.equals(PreferenceConfiguration.normalizeJitterBuffer(appJitterBuffer));
+        }
+
+        // An app only turns the stats on or off, in the settings' mode, so any mode but Off
+        // counts as the same as on
+        public boolean replacesPerfOverlay(String appEnablePerfOverlay) {
+            return perfOverlayMode != null &&
+                    !"off".equals(perfOverlayMode) != Boolean.parseBoolean(appEnablePerfOverlay);
+        }
+    }
+
+    public static ActiveOverrides getActiveOverrides(Context context) {
+        SharedPreferences defaultPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        ActiveOverrides active = new ActiveOverrides();
+        if (!defaultPrefs.getBoolean(PREF_OVERRIDES_ENABLED, false)) {
+            return active;
+        }
+
+        // Resolution and frame rate, unless only the others are on
+        if (!defaultPrefs.getBoolean(PREF_OVERRIDES_PARTIAL, false)) {
+            String resolutionOverride = defaultPrefs.getString(PREF_RESOLUTION_OVERRIDE, null);
             if (resolutionOverride != null) {
                 try {
                     int width = PreferenceConfiguration.getWidthFromResolutionString(resolutionOverride);
                     int height = PreferenceConfiguration.getHeightFromResolutionString(resolutionOverride);
                     if (width > 0 && height > 0) {
-                        config.width = width;
-                        config.height = height;
+                        active.width = width;
+                        active.height = height;
                     }
                 } catch (RuntimeException ignored) {
                 }
             }
-            int fpsOverride = partial ? 0 : PreferenceHelp.parsePositiveInt(defaultPrefs.getString(PREF_FPS_OVERRIDE, ""));
-            if (fpsOverride > 0) {
-                config.fps = fpsOverride;
-            }
+            active.fps = PreferenceHelp.parsePositiveInt(defaultPrefs.getString(PREF_FPS_OVERRIDE, ""));
+        }
 
-            // Apply global bitrate override
-            int bitrateOverride = defaultPrefs.getInt(PREF_BITRATE_OVERRIDE, 0);
-            if (bitrateOverride > 0) {
-                config.bitrate = bitrateOverride;
-            }
+        // Codec: 1 = HEVC, 2 = AV1, 3 = PyroWave (0 was the settings' codec)
+        switch (defaultPrefs.getInt(PREF_CODEC_OVERRIDE, 0)) {
+            case 1:
+                active.videoFormat = "forceh265";
+                break;
+            case 2:
+                active.videoFormat = "forceav1";
+                break;
+            case 3:
+                active.videoFormat = "forcepyrowave";
+                break;
+        }
 
-            // Apply global jitter buffer override. Its button only shows while the frame pacing
-            // setting is Host-synced, so it's left out otherwise, even for an app set to Host-synced.
-            String jitterBufferOverride = defaultPrefs.getString(PREF_JITTER_BUFFER_OVERRIDE, null);
-            if (PreferenceConfiguration.normalizeJitterBuffer(jitterBufferOverride) != null &&
-                    PreferenceConfiguration.isHostTimedFramePacingSet(context)) {
-                config.jitterBuffer = PreferenceConfiguration.parseJitterBuffer(jitterBufferOverride);
-            }
+        active.bitrate = Math.max(defaultPrefs.getInt(PREF_BITRATE_OVERRIDE, 0), 0);
 
-            // Apply global performance overlay override
-            // 0 = use default (no override), 1 = force detailed, 2 = force off, 3 = force compact,
-            // 4 = force minimal, 5 = force basic, 6 = force minimal with total latency,
-            // 7 = force compact with total latency
-            int perfOverlayOverride = defaultPrefs.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0);
-            if (perfOverlayOverride == 1) {
-                config.setPerfOverlayMode("detailed");
-            } else if (perfOverlayOverride == 5) {
-                config.setPerfOverlayMode("basic");
-            } else if (perfOverlayOverride == 3) {
-                config.setPerfOverlayMode("compact");
-            } else if (perfOverlayOverride == 4) {
-                config.setPerfOverlayMode("minimal");
-            } else if (perfOverlayOverride == 6) {
-                config.setPerfOverlayMode("minimal-latency");
-            } else if (perfOverlayOverride == 7) {
-                config.setPerfOverlayMode("compact-latency");
-            } else if (perfOverlayOverride == 2) {
-                config.setPerfOverlayMode("off");
-            }
-            // If perfOverlayOverride == 0, keep the config value as is (use default)
+        // The jitter buffer's button only shows while the frame pacing setting is Host-synced,
+        // so it's left out otherwise, even for an app set to Host-synced
+        if (PreferenceConfiguration.isHostTimedFramePacingSet(context)) {
+            active.jitterBuffer = PreferenceConfiguration.normalizeJitterBuffer(
+                    defaultPrefs.getString(PREF_JITTER_BUFFER_OVERRIDE, null));
+        }
 
-            // Apply global codec override: 1 = HEVC, 2 = AV1, 3 = PyroWave (0 was the settings' codec)
-            int codecOverride = defaultPrefs.getInt(PREF_CODEC_OVERRIDE, 0);
-            if (codecOverride == 1) {
-                config.videoFormat = PreferenceConfiguration.FormatOption.FORCE_HEVC;
-            } else if (codecOverride == 2) {
-                config.videoFormat = PreferenceConfiguration.FormatOption.FORCE_AV1;
-            } else if (codecOverride == 3) {
-                config.videoFormat = PreferenceConfiguration.FormatOption.FORCE_PYROWAVE;
-            }
+        // Stats: 0 = none (the settings' mode), 1 = detailed, 2 = off, 3 = compact, 4 = minimal,
+        // 5 = basic, 6 = minimal with total latency, 7 = compact with total latency
+        switch (defaultPrefs.getInt(PREF_PERF_OVERLAY_OVERRIDE, 0)) {
+            case 1:
+                active.perfOverlayMode = "detailed";
+                break;
+            case 2:
+                active.perfOverlayMode = "off";
+                break;
+            case 3:
+                active.perfOverlayMode = "compact";
+                break;
+            case 4:
+                active.perfOverlayMode = "minimal";
+                break;
+            case 5:
+                active.perfOverlayMode = "basic";
+                break;
+            case 6:
+                active.perfOverlayMode = "minimal-latency";
+                break;
+            case 7:
+                active.perfOverlayMode = "compact-latency";
+                break;
+        }
+
+        return active;
+    }
+
+    // The overrides take precedence over every other setting while they're on
+    private static PreferenceConfiguration applyPreferenceOverrides(Context context, PreferenceConfiguration config) {
+        ActiveOverrides active = getActiveOverrides(context);
+
+        if (active.width > 0) {
+            config.width = active.width;
+            config.height = active.height;
+        }
+        if (active.fps > 0) {
+            config.fps = active.fps;
+        }
+        if (active.videoFormat != null) {
+            config.videoFormat = PreferenceConfiguration.parseVideoFormat(active.videoFormat);
+        }
+        if (active.bitrate > 0) {
+            config.bitrate = active.bitrate;
+        }
+        if (active.jitterBuffer != null) {
+            config.jitterBuffer = PreferenceConfiguration.parseJitterBuffer(active.jitterBuffer);
+        }
+        if (active.perfOverlayMode != null) {
+            config.setPerfOverlayMode(active.perfOverlayMode);
         }
 
         return config;

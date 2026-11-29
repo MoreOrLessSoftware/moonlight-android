@@ -49,6 +49,7 @@ public class OverridesView {
     private final View jitterBufferButton;
     private final TextView jitterBufferLabel;
     private ImageView overridesToggleButton;
+    private Runnable shownOverridesListener;
     private final SharedPreferences preferences;
     private final OverridePreferencesFragment overridePreferences;
 
@@ -151,6 +152,16 @@ public class OverridesView {
             jitterBufferButton.setVisibility(PreferenceConfiguration.isHostTimedFramePacingSet(activity) ?
                     View.VISIBLE : View.GONE);
         }
+
+        if (shownOverridesListener != null) {
+            shownOverridesListener.run();
+        }
+    }
+
+    // Run whenever the overrides shown or their values may have changed, so the app cards can
+    // strike through the settings they replace
+    public void setShownOverridesListener(Runnable listener) {
+        this.shownOverridesListener = listener;
     }
 
     public boolean isOverridesEnabled() {
@@ -492,6 +503,10 @@ public class OverridesView {
         if (jitterBufferLabel != null) {
             String name = getJitterBufferNames()[indexOf(getJitterBufferValues(), getJitterBufferOverride())];
             jitterBufferLabel.setText("Jitter: " + name);
+        }
+
+        if (shownOverridesListener != null) {
+            shownOverridesListener.run();
         }
     }
 

@@ -174,6 +174,11 @@ public class AppView {
         appGridAdapter.notifyDataSetChanged();
     }
 
+    // The cards strike through the settings the overrides replace, which just changed
+    public void onShownOverridesChanged() {
+        appGridAdapter.notifyDataSetChanged();
+    }
+
     // Called from the polling thread for every computer update
     public void onComputerUpdated(final ComputerDetails details) {
         // Do nothing if updates are suspended
