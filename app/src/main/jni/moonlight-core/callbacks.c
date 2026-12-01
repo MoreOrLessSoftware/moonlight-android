@@ -50,6 +50,7 @@ static jmethodID BridgeClRumbleTriggersMethod;
 static jmethodID BridgeClSetMotionEventStateMethod;
 static jmethodID BridgeClSetControllerLEDMethod;
 static jmethodID BridgeClSetControllerPlayerLEDsMethod;
+static jmethodID BridgeClRemoteOverlayMenuMethod;
 static jbyteArray DecodedFrameBuffer;
 static jshortArray DecodedAudioBuffer;
 
@@ -122,6 +123,7 @@ Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     BridgeClSetMotionEventStateMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetMotionEventState", "(SBS)V");
     BridgeClSetControllerLEDMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetControllerLED", "(SBBB)V");
     BridgeClSetControllerPlayerLEDsMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClSetControllerPlayerLEDs", "(SBB)V");
+    BridgeClRemoteOverlayMenuMethod = (*env)->GetStaticMethodID(env, clazz, "bridgeClRemoteOverlayMenu", "(BISS)V");
 }
 
 // Whether this stream's video threads have been raised yet (RaiseVideoThreadPriorities())
@@ -576,6 +578,18 @@ void BridgeClSetControllerPlayerLEDs(uint16_t controllerNumber, uint8_t solidMas
     }
 }
 
+void BridgeClRemoteOverlayMenu(uint8_t action, uint32_t buttonFlags, int16_t leftStickX, int16_t leftStickY) {
+    JNIEnv* env = GetThreadEnv();
+
+    // These casts are necessary to satisfy CheckJNI
+    (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClRemoteOverlayMenuMethod,
+                                 (jbyte)action, (jint)buttonFlags, (jshort)leftStickX, (jshort)leftStickY);
+    if ((*env)->ExceptionCheck(env)) {
+        // We will crash here
+        (*JVM)->DetachCurrentThread(JVM);
+    }
+}
+
 void BridgeClLogMessage(const char* format, ...) {
     va_list va;
     va_start(va, format);
@@ -614,6 +628,7 @@ static CONNECTION_LISTENER_CALLBACKS BridgeConnListenerCallbacks = {
         .setMotionEventState = BridgeClSetMotionEventState,
         .setControllerLED = BridgeClSetControllerLED,
         .setControllerPlayerLEDs = BridgeClSetControllerPlayerLEDs,
+        .remoteOverlayMenu = BridgeClRemoteOverlayMenu,
 };
 
 static bool

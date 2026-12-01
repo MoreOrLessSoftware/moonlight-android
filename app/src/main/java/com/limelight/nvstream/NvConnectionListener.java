@@ -27,4 +27,9 @@ public interface NvConnectionListener {
 
     // One bit per player indicator (bit 0 = player 1 .. bit 3 = player 4)
     void setControllerPlayerLEDs(short controllerNumber, byte solidMask, byte flashingMask);
+
+    // A gamepad connected to the host works the overlay menu: action is one of
+    // MoonBridge.LI_REMOTE_MENU_*, with the gamepad's buttons (Moonlight flags) and left stick
+    // (up positive) as they are now
+    void remoteOverlayMenu(byte action, int buttons, short leftStickX, short leftStickY);
 }

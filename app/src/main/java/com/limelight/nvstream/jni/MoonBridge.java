@@ -117,6 +117,10 @@ public class MoonBridge {
     public static final byte LI_TILT_UNKNOWN = (byte)0xFF;
     public static final short LI_ROT_UNKNOWN = (short)0xFFFF;
 
+    public static final byte LI_REMOTE_MENU_TOGGLE = 0x00;
+    public static final byte LI_REMOTE_MENU_INPUT = 0x01;
+    public static final byte LI_REMOTE_MENU_CLOSE = 0x02;
+
     public static final byte LI_CTYPE_UNKNOWN  = 0x00;
     public static final byte LI_CTYPE_XBOX     = 0x01;
     public static final byte LI_CTYPE_PS       = 0x02;
@@ -367,6 +371,12 @@ public class MoonBridge {
         }
     }
 
+    public static void bridgeClRemoteOverlayMenu(byte action, int buttons, short leftStickX, short leftStickY) {
+        if (connectionListener != null) {
+            connectionListener.remoteOverlayMenu(action, buttons, leftStickX, leftStickY);
+        }
+    }
+
     public static void setupBridge(VideoDecoderRenderer videoRenderer, AudioRenderer audioRenderer,
                                    NvConnectionListener connectionListener, int supportedVideoFormats) {
         MoonBridge.videoRenderer = videoRenderer;
@@ -426,6 +436,10 @@ public class MoonBridge {
     public static native int sendControllerMotionEvent(byte controllerNumber, byte motionType, float x, float y, float z);
 
     public static native int sendControllerBatteryEvent(byte controllerNumber, byte batteryState, byte batteryPercentage);
+
+    // Tells the host whether the overlay menu is open, so its gamepads work the menu instead of
+    // the game while it is (this fork's Sunshine)
+    public static native int sendOverlayMenuState(boolean open);
 
     public static native void sendKeyboardInput(short keyMap, byte keyDirection, byte modifier, byte flags);
 

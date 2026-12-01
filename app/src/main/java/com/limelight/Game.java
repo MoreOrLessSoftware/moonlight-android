@@ -39,6 +39,7 @@ import com.limelight.ui.StreamView;
 import com.limelight.ui.overlay.CustomCommand;
 import com.limelight.ui.overlay.HostCommands;
 import com.limelight.ui.overlay.OverlayMenuView;
+import com.limelight.ui.overlay.RemoteOverlayMenuInput;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SessionResumeManager;
@@ -197,6 +198,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private DisplayKeepAwakeView displayKeepAwakeView;
     private BrightnessSliderView brightnessSliderView;
     private OverlayMenuView overlayMenuView;
+    // A gamepad connected to the host working the overlay menu
+    private final RemoteOverlayMenuInput remoteMenuInput = new RemoteOverlayMenuInput();
 
     // The host's commands for the overlay menu (Sunshine's client commands), asked for each time
     // the menu opens. Requests run one at a time, off the UI thread.
@@ -2953,6 +2956,51 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     @Override
+    public void remoteOverlayMenu(byte action, int buttons, short leftStickX, short leftStickY) {
+        // From the connection's callback thread; the menu lives on the UI thread
+        runOnUiThread(() -> handleRemoteOverlayMenu(action, buttons, leftStickX, leftStickY));
+    }
+
+    private void handleRemoteOverlayMenu(byte action, int buttons, short leftStickX, short leftStickY) {
+        if (overlayMenuView == null) {
+            return;
+        }
+
+        switch (action) {
+            case MoonBridge.LI_REMOTE_MENU_TOGGLE:
+                if (overlayMenuView.isOpen()) {
+                    LimeLog.info("Closing the overlay menu from a gamepad on the host");
+                    overlayMenuView.closeMenu();
+                }
+                else {
+                    LimeLog.info("Opening the overlay menu from a gamepad on the host");
+                    overlayMenuView.show();
+                    remoteMenuInput.start(buttons, leftStickX, leftStickY);
+                }
+                break;
+
+            case MoonBridge.LI_REMOTE_MENU_CLOSE:
+                if (overlayMenuView.isOpen()) {
+                    overlayMenuView.closeMenu();
+                }
+                break;
+
+            case MoonBridge.LI_REMOTE_MENU_INPUT: {
+                int pressed = remoteMenuInput.pressed(buttons, leftStickX, leftStickY);
+                // The host only sends input while it knows the menu is open, but it may have just closed
+                if (pressed != 0 && overlayMenuView.isOpen()) {
+                    overlayMenuView.handleRemoteButtons(pressed);
+                }
+                break;
+            }
+
+            default:
+                LimeLog.warning("Unknown remote overlay menu action: " + action);
+                break;
+        }
+    }
+
+    @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
         if (!surfaceCreated) {
             throw new IllegalStateException("Surface changed before creation!");
@@ -3336,6 +3384,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
      * Setup overlay menu and its listeners
      */
     private void setupOverlayMenu() {
+        // However the menu opens or closes, the host's gamepads follow: they work the menu
+        // instead of the game while it's open
+        overlayMenuView.setOpenChangedListener(open -> {
+            if (!open) {
+                remoteMenuInput.reset();
+            }
+            if (connected) {
+                MoonBridge.sendOverlayMenuState(open);
+            }
+        });
+
         // Set up the overlay menu listener for select button hold detection
         controllerHandler.setOverlayMenuListener(new ControllerHandler.OverlayMenuListener() {
             @Override

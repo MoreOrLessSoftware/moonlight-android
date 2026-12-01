@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import com.limelight.R;
+import com.limelight.nvstream.input.ControllerPacket;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +58,12 @@ public class OverlayMenuView extends LinearLayout {
     private int horizontalIndex = 0;
 
     private MenuActionListener actionListener;
+    // Told each time the menu shows or hides, however that happened
+    private OpenChangedListener openChangedListener;
+
+    public interface OpenChangedListener {
+        void onOpenChanged(boolean open);
+    }
     private CustomCommandsManager commandsManager;
 
     private static final int ACTION_DISCONNECT = 0;
@@ -428,6 +435,86 @@ public class OverlayMenuView extends LinearLayout {
         // The row along the bottom matches the column
         for (OverlayMenuButton button : horizontalButtons) {
             button.setCompact(compact);
+        }
+    }
+
+    public void setOpenChangedListener(OpenChangedListener listener) {
+        openChangedListener = listener;
+    }
+
+    public boolean isOpen() {
+        return getVisibility() == VISIBLE;
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        boolean wasOpen = isOpen();
+        super.setVisibility(visibility);
+        boolean open = isOpen();
+        if (open != wasOpen && openChangedListener != null) {
+            openChangedListener.onOpenChanged(open);
+        }
+    }
+
+    /**
+     * Presses from a gamepad connected to the host (Moonlight button flags). They work the menu
+     * as the same buttons on a gamepad here do, without the face buttons flipped, since that
+     * setting is for this device's gamepads. Once one closes the menu, the rest are dropped.
+     */
+    public void handleRemoteButtons(int pressed) {
+        final int[] menuButtons = {
+                ControllerPacket.UP_FLAG, ControllerPacket.DOWN_FLAG,
+                ControllerPacket.LEFT_FLAG, ControllerPacket.RIGHT_FLAG,
+                ControllerPacket.A_FLAG, ControllerPacket.B_FLAG, ControllerPacket.BACK_FLAG,
+                ControllerPacket.X_FLAG, ControllerPacket.Y_FLAG,
+                ControllerPacket.PLAY_FLAG, ControllerPacket.RB_FLAG,
+        };
+        for (int button : menuButtons) {
+            if ((pressed & button) == 0 || !isOpen()) {
+                continue;
+            }
+
+            switch (button) {
+                case ControllerPacket.UP_FLAG:
+                    navigateUp();
+                    break;
+                case ControllerPacket.DOWN_FLAG:
+                    navigateDown();
+                    break;
+                case ControllerPacket.LEFT_FLAG:
+                    navigateLeft();
+                    break;
+                case ControllerPacket.RIGHT_FLAG:
+                    navigateRight();
+                    break;
+                case ControllerPacket.A_FLAG:
+                    activateSelected();
+                    break;
+                case ControllerPacket.B_FLAG:
+                case ControllerPacket.BACK_FLAG:
+                    goBack();
+                    break;
+                case ControllerPacket.X_FLAG:
+                    if (isOnMainButtons()) {
+                        activateMouseEmulation();
+                    }
+                    break;
+                case ControllerPacket.Y_FLAG:
+                    if (isOnMainButtons()) {
+                        activateKeyboard();
+                    }
+                    break;
+                case ControllerPacket.PLAY_FLAG:
+                    if (isOnMainButtons()) {
+                        activateGuideButton();
+                    }
+                    break;
+                case ControllerPacket.RB_FLAG:
+                    if (isOnMainButtons()) {
+                        activateStats();
+                    }
+                    break;
+            }
         }
     }
 
