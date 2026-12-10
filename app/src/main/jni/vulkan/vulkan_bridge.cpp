@@ -1,5 +1,8 @@
 #include <jni.h>
 #include <android/native_window_jni.h>
+#include <algorithm>
+#include <cstdlib>
+#include <sys/system_properties.h>
 #include <vector>
 
 #include "vulkan_renderer.h"
@@ -194,6 +197,31 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_limelight_binding_video_VulkanRendererBridge_nativeIsFrontBufferActive(JNIEnv*, jclass, jlong handle) {
     VulkanRenderer* renderer = fromHandle(handle);
     return renderer && renderer->frontBufferActive() ? JNI_TRUE : JNI_FALSE;
+}
+
+// A system property as a number, or fallback when it isn't set (or can't be read)
+static int intProperty(const char* name, int fallback) {
+    char value[PROP_VALUE_MAX] = {};
+    if (__system_property_get(name, value) <= 0) {
+        return fallback;
+    }
+    return atoi(value);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_limelight_binding_video_VulkanRendererBridge_nativeGetFrontBufferKeepAwakeOverride(JNIEnv*, jclass) {
+    const int value = intProperty("debug.moonlight.front_buffer_keep_awake", -1);
+    return value == 0 || value == 1 ? value : -1;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_limelight_binding_video_VulkanRendererBridge_nativeGetDisplayIdleTimerMs(JNIEnv*, jclass) {
+    // SurfaceFlinger's own debug override wins over the device's setting, as it does in SurfaceFlinger
+    const int debugMs = intProperty("debug.sf.set_idle_timer_ms", -1);
+    if (debugMs >= 0) {
+        return debugMs;
+    }
+    return std::max(0, intProperty("ro.surface_flinger.set_idle_timer_ms", 0));
 }
 
 extern "C" JNIEXPORT void JNICALL

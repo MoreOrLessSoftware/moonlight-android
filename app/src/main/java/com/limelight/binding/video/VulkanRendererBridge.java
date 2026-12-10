@@ -186,6 +186,23 @@ public class VulkanRendererBridge {
     }
 
     /**
+     * The front-buffer keep-awake pixel forced on (1) or off (0) with
+     * {@code adb shell setprop debug.moonlight.front_buffer_keep_awake <0|1>}, or -1 when the
+     * prop isn't set and the display's idle timer decides.
+     */
+    public static int getFrontBufferKeepAwakeOverride() {
+        return isSupported() ? nativeGetFrontBufferKeepAwakeOverride() : -1;
+    }
+
+    /**
+     * How long SurfaceFlinger waits without a new frame before lowering the refresh rate, in
+     * milliseconds, or 0 when it never does (no idle timer configured).
+     */
+    public static int getDisplayIdleTimerMs() {
+        return isSupported() ? nativeGetDisplayIdleTimerMs() : 0;
+    }
+
+    /**
      * Total PyroWave decode time since the last call, in nanoseconds, leaving out waits: each
      * frame's CPU work, then its run on the GPU. Where the GPU can't time it, from handing the
      * frame to the renderer until the GPU was done with it.
@@ -261,6 +278,8 @@ public class VulkanRendererBridge {
     private static native int nativeTakePresentedFrames(long handle);
     private static native boolean nativeIsFrontBufferUnavailable(long handle);
     private static native boolean nativeIsFrontBufferActive(long handle);
+    private static native int nativeGetFrontBufferKeepAwakeOverride();
+    private static native int nativeGetDisplayIdleTimerMs();
     private static native long nativeTakeDecodedNs(long handle);
     private static native void nativeTakeCaptureLatency(long handle, long[] out);
     private static native String nativeGetRendererText(long handle);

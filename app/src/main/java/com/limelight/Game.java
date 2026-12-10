@@ -19,6 +19,7 @@ import com.limelight.binding.video.HostClockRates;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.binding.video.PerfOverlayListener;
+import com.limelight.binding.video.VulkanRendererBridge;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.NvConnectionListener;
 import com.limelight.nvstream.StreamConfiguration;
@@ -3358,10 +3359,29 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                // Only a display with more than one refresh rate can drop to a lower one
-                boolean keepAwake = active && hasOtherRefreshRates();
-                if (keepAwake) {
-                    LimeLog.info("Front buffer: keeping the display at its refresh rate");
+                boolean keepAwake = false;
+                if (active) {
+                    int override = VulkanRendererBridge.getFrontBufferKeepAwakeOverride();
+                    if (override >= 0) {
+                        keepAwake = override == 1;
+                        LimeLog.info("Front buffer keep-awake forced " + (keepAwake ? "on" : "off") +
+                                " by debug.moonlight.front_buffer_keep_awake");
+                    }
+                    // Only a display whose idle timer lowers the refresh rate takes the front
+                    // buffer for an idle screen, and only if it has a lower rate to go to. The
+                    // pixel isn't free: as a second, blended layer it can cost a full-screen
+                    // composition pass (the Shield's HWC draws both into a scratch buffer).
+                    else if (hasOtherRefreshRates()) {
+                        int idleTimerMs = VulkanRendererBridge.getDisplayIdleTimerMs();
+                        keepAwake = idleTimerMs > 0;
+                        if (keepAwake) {
+                            LimeLog.info("Front buffer: keeping the display at its refresh rate (idle timer " +
+                                    idleTimerMs + " ms)");
+                        }
+                        else {
+                            LimeLog.info("Front buffer: no display idle timer, so no keep-awake pixel");
+                        }
+                    }
                 }
                 displayKeepAwakeView.setRunning(keepAwake);
             }
