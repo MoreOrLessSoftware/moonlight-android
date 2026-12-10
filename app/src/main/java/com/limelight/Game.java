@@ -1004,6 +1004,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         WindowManager.LayoutParams windowLayoutParams = getWindow().getAttributes();
         float displayRefreshRate;
 
+        int maxSurfaceWidth = 0;
+        int maxSurfaceHeight = 0;
+
         // On M, we can explicitly set the optimal display mode
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Display.Mode bestMode = display.getMode();
@@ -1115,6 +1118,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
 
             displayRefreshRate = bestMode.getRefreshRate();
+            maxSurfaceWidth = bestMode.getPhysicalWidth();
+            maxSurfaceHeight = bestMode.getPhysicalHeight();
+            if ((prefConfig.width > prefConfig.height) != (maxSurfaceWidth > maxSurfaceHeight)) {
+                int tmp = maxSurfaceWidth;
+                maxSurfaceWidth = maxSurfaceHeight;
+                maxSurfaceHeight = tmp;
+            }
         }
         // On L, we can at least tell the OS that we want a refresh rate
         else {
@@ -1169,6 +1179,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         else {
             // Set the surface to scale based on the aspect ratio of the stream
             streamView.setDesiredAspectRatio((double)prefConfig.width / (double)prefConfig.height);
+
+            // Size the backing surface to the stream resolution (capped to the physical display mode)
+            // so Android TV UI scaling (1080p view bounds on a 4K mode) doesn't clamp Vulkan's
+            // swapchain below the stream's resolution.
+            if (maxSurfaceWidth > 0 && maxSurfaceHeight > 0) {
+                int[] fixedSize = fitSurfaceSize(prefConfig.width, prefConfig.height,
+                        maxSurfaceWidth, maxSurfaceHeight);
+                streamView.getHolder().setFixedSize(fixedSize[0], fixedSize[1]);
+            }
         }
 
         // Set the desired refresh rate that will get passed into setFrameRate() later
@@ -1186,6 +1205,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // The preferred refresh rate may not actually be applied (ex: Battery Saver mode).
             return Math.min(getWindowManager().getDefaultDisplay().getRefreshRate(), displayRefreshRate);
         }
+    }
+
+    /** Fits stream dimensions within the physical display mode without upscaling past stream size. */
+    private static int[] fitSurfaceSize(int streamWidth, int streamHeight, int maxWidth, int maxHeight) {
+        if (streamWidth <= maxWidth && streamHeight <= maxHeight) {
+            return new int[] { streamWidth, streamHeight };
+        }
+        if ((long) maxWidth * streamHeight > (long) maxHeight * streamWidth) {
+            int width = Math.max(1, (int) Math.round((double) maxHeight * streamWidth / streamHeight));
+            return new int[] { width, maxHeight };
+        }
+        int height = Math.max(1, (int) Math.round((double) maxWidth * streamHeight / streamWidth));
+        return new int[] { maxWidth, height };
     }
 
     @SuppressLint("InlinedApi")
