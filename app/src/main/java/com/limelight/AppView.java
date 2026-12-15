@@ -81,6 +81,7 @@ public class AppView {
     private final static int APP_SETTINGS_ID = 8;
     private final static int ADD_QUICK_LAUNCH_ID = 9;
     private final static int RUN_WITH_APP_SETTINGS_ID = 10;
+    private final static int START_WITH_TRACING_ID = 11;
 
     public final static int REQUEST_APP_SETTINGS = 1001;
 
@@ -325,6 +326,14 @@ public class AppView {
             }
         }
 
+        // Asks the host to trace just this session. Every session is traced already when tracing
+        // is on in the settings.
+        if (!PreferenceConfiguration.readPreferences(activity).sessionTracing) {
+            menu.add(Menu.NONE, START_WITH_TRACING_ID, 2, activity.getResources().getString(
+                    lastRunningAppId == selectedApp.app.getAppId() ?
+                            R.string.applist_menu_resume_with_tracing : R.string.applist_menu_launch_with_tracing));
+        }
+
         // Only show the hide checkbox if this is not the currently running app or it's already hidden
         if (lastRunningAppId != selectedApp.app.getAppId() || selectedApp.isHidden) {
             MenuItem hideAppItem = menu.add(Menu.NONE, HIDE_APP_ID, 3, activity.getResources().getString(R.string.applist_menu_hide_app));
@@ -377,6 +386,21 @@ public class AppView {
                 }
                 else {
                     ServerHelper.doStartWithAppSettings(activity, app.app, computer, managerBinder);
+                }
+                return true;
+
+            case START_WITH_TRACING_ID:
+                if (lastRunningAppId != 0 && lastRunningAppId != app.app.getAppId()) {
+                    // Another app is running, so this quits it first, as Quit and Start does
+                    UiHelper.displayQuitConfirmationDialog(activity, new Runnable() {
+                        @Override
+                        public void run() {
+                            ServerHelper.doStartWithTracing(activity, app.app, computer, managerBinder);
+                        }
+                    }, null);
+                }
+                else {
+                    ServerHelper.doStartWithTracing(activity, app.app, computer, managerBinder);
                 }
                 return true;
 

@@ -73,6 +73,10 @@ public class VulkanRendererBridge {
      *              PyroWave), both recorded in pacer traces
      * @param traceDirectory where frame pacing traces are written when switched on with
      *                       {@code adb shell setprop debug.moonlight.pacer_trace 1}, or null
+     * @param sessionTracePrefix for a session the host is tracing, where this renderer's traces
+     *                           go, less .events.csv and .frames.csv (SessionTrace.nextPrefix()),
+     *                           or null
+     * @param sessionTraceId the host's ID for that trace, or null
      * @param frontBuffer draw into a front buffer the display reads directly, timed to each scan,
      *                    where the device has one
      * @param pyrowaveGpuBoost for PyroWave, keep the GPU busy between decodes so its clock stays up
@@ -82,14 +86,15 @@ public class VulkanRendererBridge {
                                               boolean fullRange, boolean tenBit, boolean pyrowave,
                                               boolean pyrowaveCenterChroma, int pyrowaveLateFrames,
                                               float displayRefreshHz, String codec, String decoderName,
-                                              String traceDirectory, boolean frontBuffer, boolean pyrowaveGpuBoost) {
+                                              String traceDirectory, String sessionTracePrefix, String sessionTraceId,
+                                              boolean frontBuffer, boolean pyrowaveGpuBoost) {
         if (!isSupported() || (pyrowave && !isPyrowaveSupported())) {
             return null;
         }
 
         long handle = nativeCreate(output, streamWidth, streamHeight, streamFps, framePacing, jitterBuffer, ditherMode,
                 colorspace, fullRange, tenBit, pyrowave, pyrowaveCenterChroma, pyrowaveLateFrames, displayRefreshHz,
-                codec, decoderName, traceDirectory, frontBuffer, pyrowaveGpuBoost);
+                codec, decoderName, traceDirectory, sessionTracePrefix, sessionTraceId, frontBuffer, pyrowaveGpuBoost);
         if (handle == 0) {
             return null;
         }
@@ -265,7 +270,8 @@ public class VulkanRendererBridge {
                                             boolean fullRange, boolean tenBit, boolean pyrowave,
                                             boolean pyrowaveCenterChroma, int pyrowaveLateFrames,
                                             float displayRefreshHz, String codec, String decoderName,
-                                            String traceDirectory, boolean frontBuffer, boolean pyrowaveGpuBoost);
+                                            String traceDirectory, String sessionTracePrefix,
+                                            String sessionTraceId, boolean frontBuffer, boolean pyrowaveGpuBoost);
     private static native boolean nativeSubmitPyrowaveFrame(long handle, byte[] frame, int length, long hostPtsUs,
                                                             long lastPacketUs, int[] missingRanges,
                                                             int[] recordStarts, int partialKind);

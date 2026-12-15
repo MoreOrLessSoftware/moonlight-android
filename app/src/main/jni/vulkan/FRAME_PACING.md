@@ -153,6 +153,13 @@ the same vsync are dropped by SurfaceFlinger, keeping the newest.
   writes no trace. `adb shell dumpsys SurfaceFlinger --latency '<SurfaceView layer>'` gives the
   last 128 frames' requested and actual present times: each should be shown half a vsync after
   its requested time, and a vsync after the last.
+- **Session traces**: with "Trace sessions on hosts that support it" (Other tab), or an app's
+  "Launch with Tracing", a Sunshine host that traces sessions gives the session a trace ID. The
+  renderer then records its events trace and a frame timing file (`frame_timing.h`,
+  moonlight-common-c's `docs/frame-timing.md`) under it in the app's `files/session-traces`, the
+  app captures its log from logcat, and all three go to the host's `/sessiontrace` once the stream
+  ends (`SessionTrace.java`), where the host joins the frame timing with its own trace into
+  `summary.json`. `pacer_replay --frames` writes the frame timing file from an events trace.
 - **Traces**: `adb shell setprop debug.moonlight.pacer_trace 1`, or `tools/pacer-trace.sh` (format
   in `pacer_trace.h`). In V lines, `locked` is whether a schedule is running, `scheduleDelayNs` is
   the newest frame's wait, and `slotParity`, `transitBufferNs` and `driftPpm` are 0. The `C`

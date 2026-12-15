@@ -34,6 +34,15 @@ import java.util.UUID;
 public class ShortcutTrampoline extends Activity {
     public static final String EXTRA_QUICK_LAUNCH_NAME = "QuickLaunchName";
 
+    // Passes Game.EXTRA_SESSION_TRACING on to the stream, for starting a traced session from a
+    // shortcut or adb (am start ... --ez SessionTracing true)
+    private Intent withTracing(Intent startIntent) {
+        if (getIntent().getBooleanExtra(Game.EXTRA_SESSION_TRACING, false)) {
+            startIntent.putExtra(Game.EXTRA_SESSION_TRACING, true);
+        }
+        return startIntent;
+    }
+
     private String uuidString;
     private NvApp app;
     private String quickLaunchKey;
@@ -139,7 +148,7 @@ public class ShortcutTrampoline extends Activity {
                                                     intentStack.add(i);
 
                                                     // Add the game intent
-                                                    intentStack.add(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, quickLaunchKey, false));
+                                                    intentStack.add(withTracing(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, quickLaunchKey, false)));
 
                                                     // Close this activity
                                                     finish();
@@ -151,7 +160,7 @@ public class ShortcutTrampoline extends Activity {
                                                 } else {
                                                     // Create the start intent immediately, so we can safely unbind the managerBinder
                                                     // below before we return.
-                                                    final Intent startIntent = ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, quickLaunchKey, false);
+                                                    final Intent startIntent = withTracing(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, quickLaunchKey, false));
 
                                                     // Stop polling and unbind BEFORE showing the dialog to prevent it from flashing
                                                     managerBinder.stopPolling();

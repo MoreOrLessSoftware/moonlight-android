@@ -28,19 +28,29 @@ namespace {
     }
 }
 
-void PacerTrace::start(const std::string& directory, const std::string& configuration) {
-    if (directory.empty() || !tracingEnabled()) {
-        return;
+void PacerTrace::start(const std::string& directory, const std::string& configuration,
+                       const std::string& sessionTracePrefix, const std::string& sessionTraceId) {
+    std::string path;
+    if (!sessionTracePrefix.empty()) {
+        path = sessionTracePrefix + ".events.csv";
+        const std::string framesPath = sessionTracePrefix + ".frames.csv";
+        if (!frames_.open(framesPath, sessionTraceId)) {
+            ALOGW("Could not create frame timing file %s", framesPath.c_str());
+        }
     }
+    else {
+        if (directory.empty() || !tracingEnabled()) {
+            return;
+        }
+        mkdir(directory.c_str(), 0770);
 
-    mkdir(directory.c_str(), 0770);
-
-    time_t now = time(nullptr);
-    tm local {};
-    localtime_r(&now, &local);
-    char name[64];
-    strftime(name, sizeof(name), "pacer-%Y%m%d-%H%M%S.csv", &local);
-    const std::string path = directory + "/" + name;
+        time_t now = time(nullptr);
+        tm local {};
+        localtime_r(&now, &local);
+        char name[64];
+        strftime(name, sizeof(name), "pacer-%Y%m%d-%H%M%S.csv", &local);
+        path = directory + "/" + name;
+    }
 
     file_ = fopen(path.c_str(), "w");
     if (!file_) {
@@ -54,10 +64,21 @@ void PacerTrace::start(const std::string& directory, const std::string& configur
     __system_property_get("ro.product.model", model);
     write("# moonlight pacer trace v1\n");
     write("C,%s,device=%s\n", configuration.c_str(), model);
+    if (!sessionTraceId.empty()) {
+        write("# session trace %s\n", sessionTraceId.c_str());
+    }
     ALOGI("Recording pacer trace to %s", path.c_str());
 }
 
+void PacerTrace::hostClockRate(double ppm, double seconds) {
+    char line[96];
+    snprintf(line, sizeof(line), "host clock rate: %.3f ppm over %.1f s", ppm, seconds);
+    write("# %s\n", line);
+    frames_.comment(line);
+}
+
 void PacerTrace::close() {
+    frames_.close();
     if (file_) {
         fclose(file_);
         file_ = nullptr;
@@ -97,6 +118,7 @@ void PacerTrace::swapchain(int64_t nowNs, int format, int colorSpace, bool hdr, 
 }
 
 void PacerTrace::frame(const FrameTiming& timing, size_t queued, uint64_t queueDrops) {
+    frames_.arrived(timing.hostPtsNs, timing.arrivalNs);
     queueDrops_ = queueDrops;
     write("F,%lld,%lld,%lld,%zu,%llu\n", static_cast<long long>(timing.arrivalNs),
           static_cast<long long>(timing.hostPtsNs), static_cast<long long>(timing.targetNs), queued,
@@ -109,12 +131,14 @@ void PacerTrace::ahead(int64_t nowNs, int64_t showVsyncNs, int64_t hostPtsNs, ui
           static_cast<long long>(hostPtsNs), static_cast<unsigned long long>(presentId), presentDelayVsyncs,
           static_cast<long long>(pacer.presentGuardNs()));
     presentGuardNs_ = pacer.presentGuardNs();
+    frames_.shown(hostPtsNs, presentId, nowNs);
     countShown(pacer.vsyncIndexAt(showVsyncNs), 0, pacer);
 }
 
 void PacerTrace::immediate(int64_t nowNs, int64_t hostPtsNs, uint64_t presentId, int64_t targetVsyncNs) {
     write("I,%lld,%lld,%llu,%lld\n", static_cast<long long>(nowNs), static_cast<long long>(hostPtsNs),
           static_cast<unsigned long long>(presentId), static_cast<long long>(targetVsyncNs));
+    frames_.shown(hostPtsNs, presentId, nowNs, targetVsyncNs);
     // Frames shown on arrival skip the pacer, so there are no vsync lines to flush with
     flushPeriodically(nowNs);
 }
@@ -135,6 +159,7 @@ void PacerTrace::rendered(uint64_t presentId, int64_t startNs, int64_t fencedNs,
     write("Q,%llu,%lld,%lld,%lld,%lld,%u,%d,%lld\n", static_cast<unsigned long long>(presentId),
           static_cast<long long>(startNs), static_cast<long long>(fencedNs), static_cast<long long>(acquiredNs),
           static_cast<long long>(queuedNs), imageIndex, fenceWaited ? 1 : 0, static_cast<long long>(releasedNs));
+    frames_.queued(presentId, queuedNs);
 }
 
 void PacerTrace::gpuTimes(uint64_t presentId, int64_t gpuStartNs, int64_t gpuEndNs, int64_t acquiredNs,
@@ -153,11 +178,13 @@ void PacerTrace::imageFence(int64_t hostPtsNs, int64_t acquiredNs, ImageFence fe
                             int64_t arrivalNs) {
     write("M,%lld,%lld,%d,%lld,%lld\n", static_cast<long long>(hostPtsNs), static_cast<long long>(acquiredNs),
           static_cast<int>(fence), static_cast<long long>(signaledNs), static_cast<long long>(arrivalNs));
+    frames_.imageAcquired(hostPtsNs, acquiredNs, signaledNs);
 }
 
 void PacerTrace::presented(uint64_t presentId, int64_t actualNs, int64_t earliestNs, int64_t marginNs) {
     write("P,%llu,%lld,%lld,%lld\n", static_cast<unsigned long long>(presentId), static_cast<long long>(actualNs),
           static_cast<long long>(earliestNs), static_cast<long long>(marginNs));
+    frames_.presented(presentId, actualNs);
 
     // How long the previous frame was actually on screen, in slots
     if (lastActualNs_ != 0 && screenSlotNs_ > 0) {
@@ -181,10 +208,12 @@ void PacerTrace::decoded(int64_t hostPtsNs, int64_t startNs, int64_t queuedNs, i
           static_cast<long long>(gpuEndNs), static_cast<long long>(times.pushNs),
           static_cast<long long>(times.recordNs), static_cast<long long>(times.submitNs),
           static_cast<long long>(times.pyrowaveSubmitNs), times.pyrowaveSubmits);
+    frames_.decoded(hostPtsNs, doneNs);
 }
 
 void PacerTrace::partial(int64_t hostPtsNs, int kind) {
     write("K,%lld,%d\n", static_cast<long long>(hostPtsNs), kind);
+    frames_.partial(hostPtsNs, kind);
 }
 
 void PacerTrace::partialDeadline(int64_t hostPtsNs, int64_t readyByNs, int64_t readyCostNs, int64_t commonToLocalNs,
@@ -195,10 +224,12 @@ void PacerTrace::partialDeadline(int64_t hostPtsNs, int64_t readyByNs, int64_t r
 }
 
 void PacerTrace::received(int64_t hostPtsNs, int64_t receiveNs, int64_t enqueueNs, int64_t queuedNs,
-                          int64_t commonToLocalNs, int64_t hostProcessingNs, uint32_t rttMs) {
-    write("N,%lld,%lld,%lld,%lld,%lld,%lld,%u\n", static_cast<long long>(hostPtsNs),
+                          int64_t commonToLocalNs, int64_t hostProcessingNs, uint32_t rttMs, int64_t captureUs) {
+    write("N,%lld,%lld,%lld,%lld,%lld,%lld,%u,%lld\n", static_cast<long long>(hostPtsNs),
           static_cast<long long>(receiveNs), static_cast<long long>(enqueueNs), static_cast<long long>(queuedNs),
-          static_cast<long long>(commonToLocalNs), static_cast<long long>(hostProcessingNs), rttMs);
+          static_cast<long long>(commonToLocalNs), static_cast<long long>(hostProcessingNs), rttMs,
+          static_cast<long long>(captureUs));
+    frames_.received(hostPtsNs, receiveNs, enqueueNs, queuedNs, commonToLocalNs, captureUs);
 }
 
 void PacerTrace::vsync(int64_t vsyncNs, size_t queued, int choice, int64_t shownPtsNs, const FramePacer& pacer,
@@ -209,6 +240,10 @@ void PacerTrace::vsync(int64_t vsyncNs, size_t queued, int choice, int64_t shown
           static_cast<long long>(pacer.slotVsyncs()), 0LL, static_cast<long long>(pacer.waitNs()), 0LL,
           static_cast<long long>(pacer.vsyncPeriodNs()), 0.0,
           static_cast<long long>(callbackLateNs), static_cast<unsigned long long>(presentId), presentDelayVsyncs);
+
+    if (choice >= 0) {
+        frames_.shown(shownPtsNs, presentId, vsyncNs);
+    }
 
     if (callbackLateNs * 2 > pacer.vsyncPeriodNs()) {
         lateCallbacks_++;

@@ -1,15 +1,19 @@
 // Analyses a frame pacing trace recorded on a device (see pacer_trace.h), and replays the
 // session's frames and vsyncs through the current FramePacer to show how today's code would
 // have paced it. Not part of the app build; build and run on the host with:
-//   g++ -std=c++17 -O2 -I.. ../frame_pacer.cpp pacer_replay.cpp -o pacer_replay
+//   g++ -std=c++17 -O2 -I.. ../frame_pacer.cpp ../frame_timing.cpp pacer_replay.cpp -o pacer_replay
 //   ./pacer_replay pacer-20260928-081500.csv [--events 40]
 //   ./pacer_replay trace.csv --arrival-offset 2.5 --summary
 //     replays with every frame arriving 2.5 ms later (negative: sooner), as steering the host's
 //     phase would make them, and prints one line: the wait from arrival to vsync, uneven frames,
 //     late frames and pulls. tools/pacer-trace.sh sweep runs it over a range of offsets.
+//   ./pacer_replay trace.csv --frames frames.csv
+//     writes the frame timing file (FrameTimingWriter) the device would have written beside the
+//     trace for a session the host traced, and exits. For checking the device's against.
 // or use tools/pacer-trace.sh, which builds it and runs it on pulled traces.
 
 #include "frame_pacer.h"
+#include "frame_timing.h"
 
 #include <algorithm>
 #include <cinttypes>
@@ -347,6 +351,51 @@ struct DeviceTiming {
 
 }  // namespace
 
+// --frames: runs the recorded events through FrameTimingWriter as the device does
+int writeFrameTiming(const std::vector<std::vector<std::string>>& events, const char* path) {
+    FrameTimingWriter writer;
+    if (!writer.open(path, "")) {
+        perror(path);
+        return 1;
+    }
+    for (const auto& f : events) {
+        const std::string& kind = f[0];
+        auto at = [&f](size_t i) { return i < f.size() ? toInt(f[i]) : 0; };
+        if (kind == "N" && f.size() >= 6) {
+            writer.received(at(1), at(2), at(3), at(4), at(5), at(8));
+        }
+        else if (kind == "M" && f.size() >= 5) {
+            writer.imageAcquired(at(1), at(2), at(4));
+        }
+        else if (kind == "D" && f.size() >= 5) {
+            writer.decoded(at(1), at(4));
+        }
+        else if (kind == "K" && f.size() >= 3) {
+            writer.partial(at(1), static_cast<int>(at(2)));
+        }
+        else if (kind == "F" && f.size() >= 3) {
+            writer.arrived(at(2), at(1));
+        }
+        else if (kind == "V" && f.size() >= 5 && at(3) >= 0) {
+            writer.shown(at(4), static_cast<uint64_t>(at(13)), at(1));
+        }
+        else if (kind == "A" && f.size() >= 5) {
+            writer.shown(at(3), static_cast<uint64_t>(at(4)), at(1));
+        }
+        else if (kind == "I" && f.size() >= 3) {
+            writer.shown(at(2), static_cast<uint64_t>(at(3)), at(1), at(4));
+        }
+        else if (kind == "Q" && f.size() >= 6) {
+            writer.queued(static_cast<uint64_t>(at(1)), at(5));
+        }
+        else if (kind == "P" && f.size() >= 3) {
+            writer.presented(static_cast<uint64_t>(at(1)), at(2));
+        }
+    }
+    writer.close();
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         fprintf(stderr, "usage: %s trace.csv [--events N] [--explain N] [--jitter-buffer low|balanced]"
@@ -361,6 +410,7 @@ int main(int argc, char** argv) {
     int64_t presentGuardOverride = -1;
     int64_t arrivalOffsetNs = 0;
     int64_t pullHoldOverride = -1;
+    const char* framesPath = nullptr;
     for (int i = 2; i < argc; i++) {
         if (strcmp(argv[i], "--summary") == 0) {
             gQuiet = true;
@@ -376,6 +426,9 @@ int main(int argc, char** argv) {
         // Replay with another pull hold than the preset's, in ms
         if (strcmp(argv[i], "--pull-hold") == 0) {
             pullHoldOverride = static_cast<int64_t>(atof(argv[i + 1]) * 1e6);
+        }
+        if (strcmp(argv[i], "--frames") == 0) {
+            framesPath = argv[i + 1];
         }
         if (strcmp(argv[i], "--events") == 0) {
             maxEvents = static_cast<size_t>(atoi(argv[i + 1]));
@@ -434,6 +487,10 @@ int main(int argc, char** argv) {
         events.push_back(std::move(fields));
     }
     fclose(file);
+
+    if (framesPath) {
+        return writeFrameTiming(events, framesPath);
+    }
 
     // Shifted arrivals are replayed in time order: a frame arriving later comes after vsyncs it
     // used to precede. Each event is placed at when it happened on the device (a vsync when its

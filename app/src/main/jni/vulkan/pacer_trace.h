@@ -5,6 +5,7 @@
 #include <string>
 
 #include "frame_pacer.h"
+#include "frame_timing.h"
 #include "pyrowave_decoder.h"
 
 namespace vkr {
@@ -14,7 +15,11 @@ namespace vkr {
 // every 10 seconds, whether or not a trace file is being written.
 //
 // Traces are written when the debug.moonlight.pacer_trace system property is 1, which adb can
-// set: adb shell setprop debug.moonlight.pacer_trace 1 (see tools/pacer-trace.sh).
+// set: adb shell setprop debug.moonlight.pacer_trace 1 (see tools/pacer-trace.sh), and for a
+// session the host is tracing (the "Trace sessions on hosts that support it" setting, or an app's
+// "Launch with Tracing"). A traced session's trace also has a "# session trace <id>" line after
+// the C line, and a frame timing file beside it (FrameTimingWriter) for the host to join with its
+// own trace; both go to the host once the stream ends (SessionTraceUploader in the app).
 //
 // The file is CSV, one event per line, in the order the pacer saw them:
 //   C,key=value,...                  session configuration
@@ -79,7 +84,7 @@ namespace vkr {
 //                                    the decoder (its layout change) and after drawing, so the
 //                                    run splits into taking the buffer, drawing, and handing it
 //                                    back. For PyroWave, which has neither, all three are close.
-//   N,hostPtsNs,receiveNs,enqueueNs,queuedNs,commonToLocalNs,hostProcessingNs,rttMs
+//   N,hostPtsNs,receiveNs,enqueueNs,queuedNs,commonToLocalNs,hostProcessingNs,rttMs,captureUs
 //                                    a frame's network timing from moonlight-common-c: when its
 //                                    first packet arrived and when it was fully assembled, on
 //                                    its clock (which starts with the process); then when it
@@ -87,8 +92,11 @@ namespace vkr {
 //                                    arrivalNs less this), our clock less moonlight-common-c's
 //                                    then (add to receiveNs/enqueueNs for ours), the host's own
 //                                    capture-to-send time for it (0 if not reported), and the
-//                                    estimated network round trip (0 if not known yet). Traces
-//                                    from before these were added have only the first three.
+//                                    estimated network round trip (0 if not known yet), and when
+//                                    the host captured it on moonlight-common-c's clock, through
+//                                    clock sync (0 without it, or for a repeated frame). Traces
+//                                    from before these were added have only the first three, or
+//                                    no captureUs.
 //   D,hostPtsNs,startNs,queuedNs,doneNs,waitedNs,gpuStartNs,gpuEndNs,pushNs,recordNs,submitNs,
 //     pyrowaveSubmitNs,pyrowaveSubmits
 //                                    a PyroWave frame's decode: handed to the renderer, queued on
@@ -136,8 +144,13 @@ class PacerTrace {
 public:
     ~PacerTrace() { close(); }
 
-    // Starts a trace file in `directory` if tracing is switched on
-    void start(const std::string& directory, const std::string& configuration);
+    // Starts a trace: for a session the host is tracing, <sessionTracePrefix>.events.csv and the
+    // frame timing file <sessionTracePrefix>.frames.csv; otherwise a file in `directory` if the
+    // system property switches tracing on
+    void start(const std::string& directory, const std::string& configuration,
+               const std::string& sessionTracePrefix, const std::string& sessionTraceId);
+    // Notes how fast the host's clock ran against ours (LiGetHostClockRate()), in both files
+    void hostClockRate(double ppm, double seconds);
     void close();
 
     bool recording() const { return file_ != nullptr; }
@@ -163,7 +176,7 @@ public:
     enum class ImageFence { None = 0, Signaled = 1, Waited = 2 };
     void imageFence(int64_t hostPtsNs, int64_t acquiredNs, ImageFence fence, int64_t signaledNs, int64_t arrivalNs);
     void received(int64_t hostPtsNs, int64_t receiveNs, int64_t enqueueNs, int64_t queuedNs, int64_t commonToLocalNs,
-                  int64_t hostProcessingNs, uint32_t rttMs);
+                  int64_t hostProcessingNs, uint32_t rttMs, int64_t captureUs);
     void decoded(int64_t hostPtsNs, int64_t startNs, int64_t queuedNs, int64_t doneNs,
                  const PyrowaveDecoder::DecodeTimes& times, int64_t gpuStartNs, int64_t gpuEndNs);
     void partial(int64_t hostPtsNs, int kind);
@@ -178,6 +191,7 @@ private:
     void flushPeriodically(int64_t nowNs);
 
     FILE* file_ = nullptr;
+    FrameTimingWriter frames_;
     uint64_t bytes_ = 0;
     int64_t lastFlushNs_ = 0;
 

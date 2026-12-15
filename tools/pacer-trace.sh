@@ -93,7 +93,8 @@ replay_tool() {
     # Rebuilt whenever the pacer changes, so the replay always uses this checkout's code. The
     # check is against the program itself: a build that didn't replace it must not look current.
     if [ ! -f "$exe" ] || \
-       [ -n "$(find "$SRC/frame_pacer.cpp" "$SRC/frame_pacer.h" "$SRC/tests/pacer_replay.cpp" -newer "$exe" 2>/dev/null)" ]; then
+       [ -n "$(find "$SRC/frame_pacer.cpp" "$SRC/frame_pacer.h" "$SRC/frame_timing.cpp" "$SRC/frame_timing.h" \
+                    "$SRC/tests/pacer_replay.cpp" -newer "$exe" 2>/dev/null)" ]; then
         local cxx
         cxx="$(find_cxx)"
         if [ -z "$cxx" ]; then
@@ -109,7 +110,8 @@ replay_tool() {
         # With its own directory on PATH: MSYS2's compiler runs helpers that need the DLLs there
         local cxxdir=""
         case "$cxx" in */*) cxxdir="$(dirname "$cxx"):" ;; esac
-        PATH="$cxxdir$PATH" "$cxx" -std=c++17 -O2 $static -I"$SRC" "$SRC/frame_pacer.cpp" "$SRC/tests/pacer_replay.cpp"             -o "$exe" >&2 || true
+        PATH="$cxxdir$PATH" "$cxx" -std=c++17 -O2 $static -I"$SRC" "$SRC/frame_pacer.cpp" "$SRC/frame_timing.cpp" "$SRC/tests/pacer_replay.cpp" \
+            -o "$exe" >&2 || true
         if [ ! -f "$exe" ]; then
             echo "Building the replay tool didn't produce $exe" >&2
             exit 1

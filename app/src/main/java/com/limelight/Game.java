@@ -44,6 +44,7 @@ import com.limelight.ui.overlay.RemoteOverlayMenuInput;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SessionResumeManager;
+import com.limelight.utils.SessionTrace;
 import com.limelight.utils.ShortcutHelper;
 import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.UiHelper;
@@ -267,11 +268,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String EXTRA_APPLY_PREFERENCE_OVERRIDES = "ApplyPreferenceOverrides";
     // Whether the app's own settings win over the overrides, for its "Run with" menu item
     public static final String EXTRA_APP_SETTINGS_FIRST = "AppSettingsFirst";
+    // Ask the host to trace this session even when session tracing is off in the settings
+    public static final String EXTRA_SESSION_TRACING = "SessionTracing";
     public static final String ACTION_QUIT_APP = "com.limelight.QUIT_STREAMING_APP";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // A traced session's log starts here, with the decoder and display setup
+        SessionTrace.streamStarting();
 
         UiHelper.setLocale(this);
 
@@ -646,7 +652,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 .setFecPercentage(prefConfig.fecPercentage)
                 .setVideoSendRateMbps(prefConfig.videoSendRateMbps)
                 .setExactSlicesPerFrame(prefConfig.exactSlicesPerFrame)
-                .setPersistGamepadsAfterDisconnect(!prefConfig.multiController);
+                .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
+                .setSessionTracing(prefConfig.sessionTracing ||
+                        getIntent().getBooleanExtra(EXTRA_SESSION_TRACING, false));
 
         if (refreshRateX100 > 0) {
             configBuilder.setClientRefreshRateX100(refreshRateX100);
@@ -2680,6 +2688,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             new Thread() {
                 public void run() {
                     conn.stop();
+                    // The renderer and its trace are closed now, so a traced session's trace can
+                    // go to the host
+                    finishSessionTrace();
                 }
             }.start();
 
@@ -2689,6 +2700,28 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 this.doQuit();
             }
         }
+    }
+
+    private void finishSessionTrace() {
+        if (SessionTrace.activeId() == null) {
+            return;
+        }
+        Intent intent = getIntent();
+        X509Certificate serverCert = null;
+        byte[] derCertData = intent.getByteArrayExtra(EXTRA_SERVER_CERT);
+        try {
+            if (derCertData != null) {
+                serverCert = (X509Certificate) CertificateFactory.getInstance("X.509")
+                        .generateCertificate(new ByteArrayInputStream(derCertData));
+            }
+        } catch (CertificateException e) {
+            e.printStackTrace();
+        }
+        SessionTrace.finish(getApplicationContext(),
+                new ComputerDetails.AddressTuple(intent.getStringExtra(EXTRA_HOST),
+                        intent.getIntExtra(EXTRA_PORT, NvHTTP.DEFAULT_HTTP_PORT)),
+                intent.getIntExtra(EXTRA_HTTPS_PORT, 0), intent.getStringExtra(EXTRA_UNIQUEID), serverCert,
+                intent.getStringExtra(EXTRA_PC_NAME));
     }
 
     private void doQuit() {

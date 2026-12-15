@@ -23,6 +23,10 @@ public class ConnectionContext {
 
     // This is the sessionUrl0 tag from /resume and /launch
     public String rtspSessionUrl;
+
+    // The host's ID for its trace of this session, when it traces it (sessionTraceId from /launch
+    // or /resume, given when asked with sessionTrace=1). See SessionTrace.
+    public String sessionTraceId;
     
     public int negotiatedWidth, negotiatedHeight;
     public boolean negotiatedHdr;

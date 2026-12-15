@@ -669,7 +669,7 @@ bool VulkanRenderer::init(ANativeWindow* output) {
              static_cast<long long>(pacer_.vsyncPeriodNs()), config_.displayRefreshHz, config_.tenBit ? 1 : 0,
              config_.ditherMode, static_cast<long long>(perfHintTargetNs / 1000), highPriorityQueue_ ? "high" : "default",
              keepBusyGroups_, static_cast<long long>(keepAliveNs_ / 1'000'000), config_.codec.c_str(), config_.decoderName.c_str());
-    trace_.start(config_.traceDirectory, configuration);
+    trace_.start(config_.traceDirectory, configuration, config_.sessionTracePrefix, config_.sessionTraceId);
     traceRecording_ = trace_.recording();
 
     // Timed for traces, and for learning how long before the scan an aligned front buffer's
@@ -1091,6 +1091,10 @@ VulkanRenderer::~VulkanRenderer() {
         std::lock_guard<std::mutex> lock(mutex_);
         closing_ = true;
         pending.swap(pending_);
+        double clockPpm = 0, clockSeconds = 0;
+        if (traceRecording_ && LiGetHostClockRate(&clockPpm, &clockSeconds)) {
+            trace_.hostClockRate(clockPpm, clockSeconds);
+        }
         trace_.close();
         traceRecording_ = false;
     }
@@ -2489,13 +2493,16 @@ void VulkanRenderer::noteReceived(int64_t hostPtsNs, int64_t receiveNs, int64_t 
 
     // Where its capture latency counts from. A frame the host gave no processing time for repeats
     // an earlier one, so it has no capture of its own.
+    uint64_t captureUs = 0;
     if (hostProcessingNs != 0) {
         FrameOrigin origin {0, false};
-        uint64_t captureUs = 0;
         if (LiGetHostTimeOnLocalClock(static_cast<uint64_t>(hostPtsNs / 1000), &captureUs)) {
             origin = {static_cast<int64_t>(captureUs) * 1000 + commonToLocalNs, true};
         }
-        else if (receiveNs != 0) {
+        else {
+            captureUs = 0;
+        }
+        if (origin.ns == 0 && receiveNs != 0) {
             // Without clock sync, nothing measures the network transit per frame, so it's left out.
             // The host's part is on its clock and the rest on ours, so they add without the clocks
             // needing to agree.
@@ -2518,7 +2525,8 @@ void VulkanRenderer::noteReceived(int64_t hostPtsNs, int64_t receiveNs, int64_t 
         rttMs = 0;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    trace_.received(hostPtsNs, receiveNs, enqueueNs, queuedNs, commonToLocalNs, hostProcessingNs, rttMs);
+    trace_.received(hostPtsNs, receiveNs, enqueueNs, queuedNs, commonToLocalNs, hostProcessingNs, rttMs,
+                    static_cast<int64_t>(captureUs));
 }
 
 void VulkanRenderer::noteDecoded(VideoFrame& frame) {

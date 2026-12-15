@@ -54,8 +54,10 @@ import com.limelight.nvstream.jni.MoonBridge;
 
 import okhttp3.ConnectionPool;
 import okhttp3.HttpUrl;
+import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
@@ -466,6 +468,28 @@ public class NvHTTP {
         }
     }
 
+    /**
+     * POSTs a file over HTTPS and returns the status and body whatever the status. With
+     * contentEncoding, the file is already compressed that way (such as "deflate").
+     */
+    public RawResponse postHttps(String path, String query, java.io.File file, String contentEncoding,
+                                 int timeoutMs) throws IOException {
+        HttpUrl completeUrl = getCompleteUrl(getHttpsUrl(true), path, query);
+        Request.Builder builder = new Request.Builder().url(completeUrl)
+                .post(RequestBody.create(file, MediaType.parse("application/octet-stream")));
+        if (contentEncoding != null) {
+            builder.header("Content-Encoding", contentEncoding);
+        }
+        OkHttpClient client = httpClientLongConnectTimeout.newBuilder()
+                .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                .build();
+        try (Response response = performAndroidTlsHack(client).newCall(builder.build()).execute()) {
+            ResponseBody body = response.body();
+            return new RawResponse(response.code(), body != null ? body.string() : "");
+        }
+    }
+
     private ResponseBody openHttpConnection(OkHttpClient client, HttpUrl baseUrl, String path, String query) throws IOException {
         HttpUrl completeUrl = getCompleteUrl(baseUrl, path, query);
         Request request = new Request.Builder().url(completeUrl).get().build();
@@ -834,11 +858,15 @@ public class NvHTTP {
             // The same to a millionth of a hertz, which only this fork's Sunshine reads
             (context.isNvidiaServerSoftware || context.streamConfig.getClientRefreshRateUhz() <= 0 ? "" :
                     "&clientRefreshRateUhz=" + context.streamConfig.getClientRefreshRateUhz()) +
+            // Hosts that trace sessions answer with the trace's ID; others ignore it
+            (context.isNvidiaServerSoftware || !context.streamConfig.getSessionTracing() ? "" : "&sessionTrace=1") +
             MoonBridge.getLaunchUrlQueryParameters());
         if ((verb.equals("launch") && !getXmlString(xmlStr, "gamesession", true).equals("0") ||
                 (verb.equals("resume") && !getXmlString(xmlStr, "resume", true).equals("0")))) {
             // sessionUrl0 will be missing for older GFE versions
             context.rtspSessionUrl = getXmlString(xmlStr, "sessionUrl0", false);
+            context.sessionTraceId = context.isNvidiaServerSoftware || !context.streamConfig.getSessionTracing() ?
+                    null : getXmlString(xmlStr, "sessionTraceId", false);
             return true;
         }
         else {

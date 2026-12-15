@@ -44,7 +44,9 @@ struct RendererConfig {
     bool pyrowaveGpuBoost = false;  // Keep the GPU busy between PyroWave decodes (GpuKeepBusy)
     std::string codec;           // h264, hevc, av1 or pyrowave, for pacer traces
     std::string decoderName;     // The MediaCodec decoder, empty for PyroWave, for pacer traces
-    std::string traceDirectory;  // Where pacer traces go when enabled (see PacerTrace)
+    std::string traceDirectory;  // Where pacer traces go when the system property asks (see PacerTrace)
+    std::string sessionTracePrefix;  // For a session the host traces: the trace files' path, less .events.csv/.frames.csv
+    std::string sessionTraceId;  // The host's ID for that trace
 };
 
 // Decoded frame held until it is replaced on screen and the GPU is done with it: an image from

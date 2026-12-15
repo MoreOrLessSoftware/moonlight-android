@@ -474,6 +474,9 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
 
         compactUi = UiHelper.applyCompactTheme(this);
 
+        // Traces of sessions that ended while they couldn't be sent
+        com.limelight.utils.SessionTrace.uploadPending(this);
+
         if (savedInstanceState != null) {
             restoredAppListUuid = savedInstanceState.getString(APP_LIST_UUID_STATE);
         }

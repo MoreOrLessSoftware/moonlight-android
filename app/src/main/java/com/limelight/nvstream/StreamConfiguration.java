@@ -36,6 +36,7 @@ public class StreamConfiguration {
     // ones it adds to send frames in parts
     private boolean exactSlicesPerFrame;
     private boolean persistGamepadsAfterDisconnect;
+    private boolean sessionTracing;
     private boolean enableUltraLowLatency;
 
     public static class Builder {
@@ -104,6 +105,12 @@ public class StreamConfiguration {
                     config.attachedGamepadMask |= 1 << i;
                 }
             }
+            return this;
+        }
+
+        // Ask a host that traces sessions to trace this one (see SessionTrace)
+        public StreamConfiguration.Builder setSessionTracing(boolean value) {
+            config.sessionTracing = value;
             return this;
         }
 
@@ -235,6 +242,10 @@ public class StreamConfiguration {
 
     public int getAttachedGamepadMask() {
         return attachedGamepadMask;
+    }
+
+    public boolean getSessionTracing() {
+        return sessionTracing;
     }
 
     public boolean getPersistGamepadsAfterDisconnect() {

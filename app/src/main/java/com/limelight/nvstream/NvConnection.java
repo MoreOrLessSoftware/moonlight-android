@@ -29,6 +29,7 @@ import javax.crypto.SecretKey;
 import org.xmlpull.v1.XmlPullParserException;
 
 import com.limelight.LimeLog;
+import com.limelight.utils.SessionTrace;
 import com.limelight.nvstream.av.audio.AudioRenderer;
 import com.limelight.nvstream.av.video.VideoDecoderRenderer;
 import com.limelight.nvstream.http.ComputerDetails;
@@ -403,6 +404,13 @@ public class NvConnection {
                     if (!startApp()) {
                         context.connListener.stageFailed(appName, 0, 0);
                         return;
+                    }
+
+                    // Before the renderer starts, which records its trace under the host's ID.
+                    // Also forgets the trace of an earlier session that never got as far as ending.
+                    SessionTrace.start(appContext, context.sessionTraceId);
+                    if (context.sessionTraceId == null && context.streamConfig.getSessionTracing()) {
+                        LimeLog.info("The host doesn't trace sessions");
                     }
                     context.connListener.stageComplete(appName);
                 } catch (HostHttpResponseException e) {
