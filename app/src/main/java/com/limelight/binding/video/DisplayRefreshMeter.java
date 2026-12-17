@@ -1,7 +1,6 @@
 package com.limelight.binding.video;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,16 +21,15 @@ import java.util.Locale;
  *
  * Runs on the main thread. The display mode may still be switching when the stream starts, so
  * this waits for the mode that was asked for, starts over if the mode changes, and takes a rate
- * only once VsyncRateEstimator finds the vsyncs steady. If they never are, it goes by the rate
- * last measured in the same mode.
+ * only once VsyncRateEstimator finds the vsyncs steady. A rate measured over an earlier stream
+ * in the same mode is closer, so that's used when there is one and it agrees, or when the
+ * vsyncs never settle (DisplayRefreshRates).
  */
 public class DisplayRefreshMeter implements Choreographer.FrameCallback {
     public interface Listener {
-        // Measured refresh rate, or 0 if it couldn't be measured
+        // The refresh rate to go by, or 0 if it couldn't be measured
         void onMeasured(double refreshHz);
     }
-
-    private static final String PREFS = "DisplayRefreshRate";
 
     // Frames right after starting can be delivered late while the main thread is busy
     private static final int SKIP_FRAMES = 5;
@@ -141,8 +139,7 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
             if (hz > 0) {
                 LimeLog.info(String.format(Locale.ROOT, "Measured display refresh rate: %.4f Hz (nominal %.3f Hz) in %d ms",
                         hz, nominalHz, (frameTimeNanos - firstFrameNs) / 1_000_000));
-                preferences().edit().putFloat(modeKey(), (float) hz).apply();
-                finish(hz);
+                finish(DisplayRefreshRates.choose(context, DisplayRefreshRates.key(display), hz));
                 return;
             }
         }
@@ -153,9 +150,7 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
         if (done) {
             return;
         }
-        // The mode may have changed since the last vsync callback
-        restart();
-        double hz = preferences().getFloat(modeKey(), 0);
+        double hz = DisplayRefreshRates.last(context, DisplayRefreshRates.key(display));
         if (hz > 0) {
             LimeLog.warning(String.format(Locale.ROOT, "Display refresh rate didn't settle; using %.4f Hz from last time", hz));
         }
@@ -163,19 +158,6 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
             LimeLog.warning("Display refresh rate didn't settle; not measured");
         }
         finish(hz);
-    }
-
-    private SharedPreferences preferences() {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    // Names the display and its mode, as mode IDs can change between boots
-    private String modeKey() {
-        String size = "";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            size = display.getMode().getPhysicalWidth() + "x" + display.getMode().getPhysicalHeight();
-        }
-        return String.format(Locale.ROOT, "%s %s@%.3f", display.getName(), size, nominalHz);
     }
 
     private void finish(double hz) {

@@ -15,6 +15,7 @@ import com.limelight.binding.input.touch.TouchContext;
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.DisplayRefreshMeter;
+import com.limelight.binding.video.DisplayRefreshTracker;
 import com.limelight.binding.video.HostClockRates;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
@@ -178,6 +179,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private long hostClockCheckStartMs;
     private final Runnable hostClockCheck = this::checkHostClock;
     private DisplayRefreshMeter refreshMeter;
+    private DisplayRefreshTracker refreshTracker;
     // Asking whether to stream at a frame rate that doesn't divide the refresh rate
     private AlertDialog refreshMismatchDialog;
 
@@ -2698,6 +2700,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // Measured over the stream, for the next one to ask for a rate that allows for it
                 hostClockHandler.removeCallbacks(hostClockCheck);
                 saveHostClockRate();
+                if (refreshTracker != null) {
+                    refreshTracker.stop();
+                    refreshTracker = null;
+                }
             }
             connecting = connected = false;
             updatePipAutoEnter();
@@ -2921,6 +2927,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 hostClockCheckStartMs = SystemClock.uptimeMillis();
                 hostClockHandler.postDelayed(hostClockCheck, HOST_CLOCK_FIRST_CHECK_MS);
+                refreshTracker = DisplayRefreshTracker.start(Game.this, getWindowManager().getDefaultDisplay());
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
