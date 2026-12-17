@@ -416,7 +416,7 @@
     <string name="title_checkbox_exact_slices">Limit slices encoded per frame</string>
     <string name="summary_checkbox_exact_slices">Asks the host to encode each frame with exactly the slices this device\'s decoder wants. Some decoders may crash or be unstable when using more slices than supported.</string>
     <string name="title_checkbox_session_tracing">Trace sessions on hosts that support it</string>
-    <string name="summary_checkbox_session_tracing">Asks the host to trace each session, and sends it this device\'s frame timing and log once the stream ends, so they\'re kept with the host\'s own trace of the session. Frame timing is recorded with the Vulkan renderer. Supported by Sunshine hosts that list Session Traces on their Troubleshooting page.</string>
+    <string name="summary_checkbox_session_tracing">Asks the host to trace each session, then sends it this device\'s log and frame timing (Vulkan renderer only) when the stream ends. Requires a Sunshine host with Session Traces on its Troubleshooting page.</string>
     <string name="applist_menu_launch_with_tracing">Launch with Tracing</string>
     <string name="applist_menu_resume_with_tracing">Resume with Tracing</string>
     <string name="title_video_send_rate">Video send rate</string>
