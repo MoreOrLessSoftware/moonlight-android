@@ -52,6 +52,13 @@
             android:summary="@string/summary_jitter_buffer"
             android:defaultValue="low-latency" />
         <com.limelight.preferences.HelpListPreference
+            android:key="video_renderer"
+            android:title="@string/title_video_renderer"
+            android:entries="@array/video_renderer_names"
+            android:entryValues="@array/video_renderer_values"
+            android:summary="@string/summary_video_renderer"
+            android:defaultValue="auto" />
+        <com.limelight.preferences.HelpListPreference
             android:key="list_perf_overlay"
             android:title="@string/title_enable_perf_overlay"
             android:entries="@array/perf_overlay_mode_names"
@@ -96,18 +103,16 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_advanced_settings"
         android:key="category_advanced_settings">
-        <com.limelight.preferences.HelpListPreference
-            android:key="video_renderer"
-            android:title="@string/title_video_renderer"
-            android:entries="@array/video_renderer_names"
-            android:entryValues="@array/video_renderer_values"
-            android:summary="@string/summary_video_renderer"
-            android:defaultValue="auto" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="checkbox_ultra_low_latency"
             android:summary="@string/summary_checkbox_ultra_low_latency"
             android:title="@string/title_checkbox_ultra_low_latency" />
+        <CheckBoxPreference
+            android:key="checkbox_stretch_video"
+            android:title="@string/title_checkbox_stretch_video"
+            android:summary="@string/summary_checkbox_stretch_video"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_reduce_refresh_rate"
             android:title="@string/title_checkbox_reduce_refresh_rate"
@@ -119,11 +124,6 @@
             android:summary="@string/summary_actual_display_refresh_rate"
             android:inputType="numberDecimal"
             android:defaultValue="0" />
-        <CheckBoxPreference
-            android:key="checkbox_stretch_video"
-            android:title="@string/title_checkbox_stretch_video"
-            android:summary="@string/summary_checkbox_stretch_video"
-            android:defaultValue="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_host_specific_settings"
         android:key="category_host_specific_settings">
