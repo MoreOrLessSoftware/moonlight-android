@@ -202,7 +202,7 @@
     <string name="summary_disable_frame_drop">Dapat mengurangi micro-stuttering di sebagian perangkat, tapi bisa menaikkan latency</string>
     <string name="title_video_format">Ganti setelan codec</string>
     <string name="title_enable_hdr">Aktifkan HDR</string>
-    <string name="title_full_range">Paksa full range video (Experimental)</string>
+    <string name="title_full_range">Paksa full range video</string>
     <string name="perf_overlay_hostprocessinglatency">Pengolahan host latency min / maks / rata-rata: %1$.1f / %2$.1f / %3$.1f ms</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_seekbar_vibrate_fallback_strength">Atur kekuatan getaran emulasi</string>

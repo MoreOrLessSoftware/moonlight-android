@@ -252,7 +252,7 @@
     <string name="summary_checkbox_absolute_mouse_mode">Dit kan ervoor zorgen dat de muisacceleratie natuurlijker werkt bij gebruik van een extern bureaublad, maar het is niet compatibel met veel spellen.</string>
     <string name="title_checkbox_reduce_refresh_rate">Sta verlaging van de vernieuwingsfrequentie toe</string>
     <string name="summary_checkbox_reduce_refresh_rate">Lagere vernieuwingsfrequenties van het scherm kunnen energie besparen, maar dit kan wel wat extra videovertraging opleveren</string>
-    <string name="title_full_range">Video met volledig bereik forceren (Experimenteel)</string>
+    <string name="title_full_range">Video met volledig bereik forceren</string>
     <string name="summary_full_range">Dit leidt tot verlies van details in lichte en donkere gebieden als uw apparaat het volledige bereik van de video-inhoud niet goed weergeeft.</string>
     <string name="summary_setup_guide">Bekijk instructies over hoe u uw gaming-PC instelt voor streaming</string>
     <string name="summary_troubleshooting">Bekijk tips voor het diagnosticeren en oplossen van veelvoorkomende streamingproblemen</string>

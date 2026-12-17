@@ -175,6 +175,8 @@
 
     <!-- Preferences -->
     <string name="category_basic_settings">Basic Settings</string>
+    <string name="category_color_hdr_settings">Color and HDR</string>
+    <string name="category_pyrowave_settings">PyroWave Settings</string>
     <string name="title_resolution_list">Video resolution</string>
     <string name="summary_resolution_list">Increase to improve image clarity. Decrease for better performance on lower end devices and slower networks.</string>
     <string name="title_fps_list">Video frame rate</string>
@@ -195,6 +197,7 @@
     <string name="seekbar_custom_message">Enter a value in %1$s</string>
     <string name="seekbar_custom_invalid">Enter a number greater than 0</string>
     <string name="title_checkbox_stretch_video">Stretch video to full-screen</string>
+    <string name="summary_checkbox_stretch_video">Fill the whole screen instead of showing black bars. Distorts the picture if the stream and screen have different aspect ratios.</string>
     <string name="resolution_prefix_native">Native</string>
     <string name="resolution_prefix_native_fullscreen">Native Full-Screen</string>
     <string name="resolution_prefix_native_landscape">(Landscape)</string>
@@ -330,7 +333,7 @@
     <string name="summary_video_format">Newer codecs can lower video bandwidth requirements if your device supports them. Codec selections may be ignored if not supported by the host software or GPU.</string>
     <string name="title_enable_hdr">Enable HDR / 10-bit SDR</string>
     <string name="summary_enable_hdr">Stream HDR when it\'s enabled on the host, otherwise 10-bit SDR (when supported).</string>
-    <string name="title_full_range">Force full range video (Experimental)</string>
+    <string name="title_full_range">Force full range video</string>
     <string name="summary_full_range">This will cause loss of detail in light and dark areas if your device doesn\'t properly display full range video content.</string>
     <string name="title_enable_perf_overlay">Show performance stats while streaming</string>
     <string name="summary_enable_perf_overlay">Display real-time stream performance information while streaming. Compact shows the main numbers in one line along the top, and detailed shows all of them in the corner.</string>

@@ -199,7 +199,7 @@
     <string name="summary_enable_post_stream_toast">Показване на информация относно забавянето след като поточното предаване приключи</string>
     <string name="toast_controller_type_changed">Видът на контролера може да бъде променен, поради симулирането на сензори за движение</string>
     <string name="title_disable_frame_drop">Никога да не се пропускат кадри</string>
-    <string name="title_full_range">Принудително ползване на видео с пълен диапазон (експериментално)</string>
+    <string name="title_full_range">Принудително ползване на видео с пълен диапазон</string>
     <string name="summary_troubleshooting">Вижте съвети за анализиране и отстраняване на чести проблеми с поточното предаване</string>
     <string name="analogscroll_right">Десен аналогов стик</string>
     <string name="title_checkbox_vibrate_fallback">Симулиране на вибрирането на контролер</string>

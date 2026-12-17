@@ -219,7 +219,7 @@
     <string name="fps_30">30 FPS</string>
     <string name="summary_troubleshooting">Tippek a gyakori streamelési problémák diagnosztizálásához és javításához</string>
     <string name="title_checkbox_absolute_mouse_mode">Távoli asztali egér mód</string>
-    <string name="title_full_range">Teljes színtartomány kényszerítése (Kísérleti)</string>
+    <string name="title_full_range">Teljes színtartomány kényszerítése</string>
     <string name="summary_checkbox_reduce_refresh_rate">Az alacsonyabb kijelzőfrissítési frekvencia energiát takaríthat meg további videókésleltetés árán</string>
     <string name="resolution_prefix_native_portrait">(Portré)</string>
     <string name="summary_checkbox_absolute_mouse_mode">Ez természetesebbé teheti az egérgyorsítást távoli asztalhoz, viszont sok játékkal nem kompatibilis.</string>

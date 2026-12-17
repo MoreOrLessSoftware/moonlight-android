@@ -51,10 +51,9 @@
             android:entryValues="@array/jitter_buffer_values"
             android:summary="@string/summary_jitter_buffer"
             android:defaultValue="low-latency" />
-        <CheckBoxPreference
-            android:key="checkbox_stretch_video"
-            android:title="@string/title_checkbox_stretch_video"
-            android:defaultValue="false" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/category_color_hdr_settings"
+        android:key="category_color_hdr_settings">
         <CheckBoxPreference
             android:key="checkbox_enable_hdr"
             android:title="@string/title_enable_hdr"
@@ -65,16 +64,16 @@
             android:title="@string/title_full_range"
             android:summary="@string/summary_full_range"
             android:defaultValue="false" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/category_advanced_settings"
-        android:key="category_advanced_settings">
         <com.limelight.preferences.HelpListPreference
-            android:key="video_renderer"
-            android:title="@string/title_video_renderer"
-            android:entries="@array/video_renderer_names"
-            android:entryValues="@array/video_renderer_values"
-            android:summary="@string/summary_video_renderer"
-            android:defaultValue="auto" />
+            android:key="spatial_dithering"
+            android:title="@string/title_spatial_dithering"
+            android:entries="@array/spatial_dithering_names"
+            android:entryValues="@array/spatial_dithering_values"
+            android:summary="@string/summary_spatial_dithering"
+            android:defaultValue="off" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/category_pyrowave_settings"
+        android:key="category_pyrowave_settings">
         <com.limelight.preferences.HelpListPreference
             android:key="pyrowave_late_frames"
             android:title="@string/title_pyrowave_late_frames"
@@ -87,13 +86,16 @@
             android:title="@string/title_pyrowave_gpu_boost"
             android:summary="@string/summary_pyrowave_gpu_boost"
             android:defaultValue="false" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/category_advanced_settings"
+        android:key="category_advanced_settings">
         <com.limelight.preferences.HelpListPreference
-            android:key="spatial_dithering"
-            android:title="@string/title_spatial_dithering"
-            android:entries="@array/spatial_dithering_names"
-            android:entryValues="@array/spatial_dithering_values"
-            android:summary="@string/summary_spatial_dithering"
-            android:defaultValue="off" />
+            android:key="video_renderer"
+            android:title="@string/title_video_renderer"
+            android:entries="@array/video_renderer_names"
+            android:entryValues="@array/video_renderer_values"
+            android:summary="@string/summary_video_renderer"
+            android:defaultValue="auto" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="checkbox_ultra_low_latency"
@@ -110,6 +112,11 @@
             android:summary="@string/summary_actual_display_refresh_rate"
             android:inputType="numberDecimal"
             android:defaultValue="0" />
+        <CheckBoxPreference
+            android:key="checkbox_stretch_video"
+            android:title="@string/title_checkbox_stretch_video"
+            android:summary="@string/summary_checkbox_stretch_video"
+            android:defaultValue="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_host_specific_settings"
         android:key="category_host_specific_settings">

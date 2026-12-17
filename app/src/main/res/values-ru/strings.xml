@@ -241,7 +241,7 @@
     <string name="category_gamepad_settings">Настройки геймпада</string>
     <string name="title_seekbar_vibrate_fallback_strength">Отрегулируйте интенсивность эмулируемой вибрации</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
-    <string name="title_full_range">Принудительное полнодиапазонное видео (Экспериментальное)</string>
+    <string name="title_full_range">Принудительное полнодиапазонное видео</string>
     <string name="summary_full_range">Это приведет к потере детализации в светлых и темных областях, если ваше устройство не отображает видеоконтент в полном диапазоне должным образом.</string>
     <string name="toast_controller_type_changed">Тип геймпада может быть изменен из-за эмуляции датчика движения</string>
     <string name="videoformat_av1always">Предпочитать AV1 (Экспериментальный)</string>
