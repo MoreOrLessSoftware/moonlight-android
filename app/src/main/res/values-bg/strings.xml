@@ -161,7 +161,7 @@
     <string name="perf_overlay_hostprocessinglatency">Забавяне при обработката на отдалечения компютър – мин/макс/средно: %1$.1f/%2$.1f/%3$.1f мсек</string>
     <string name="category_on_screen_controls_settings">Настройки на екранните елементи за управление</string>
     <string name="summary_checkbox_show_onscreen_controls">Показване на виртуален контролер на сензорния екран</string>
-    <string name="summary_checkbox_gamepad_motion_fallback">Използва вградените сензори за движение на устройството, ако сензорите на контролер не се поддържат от свързания контролер или от версията на Андроид.\nЗабележка: Включването на тази настройка може да направи така, че контролерът да се вижда като контролер за PlayStation за отдалечения компютър.</string>
+    <string name="summary_checkbox_gamepad_motion_fallback">Използва вградените сензори за движение на устройството, ако сензорите на контролер не се поддържат от свързания контролер или от версията на Андроид.</string>
     <string name="summary_checkbox_touchscreen_trackpad">Ако е включено, сензорният екран ще работи като сензорен панел. Ако е изключено, сензорният екран ще управлява директно курсора на мишката.</string>
     <string name="title_checkbox_absolute_mouse_mode">Режим на мишката за отдалечен работен плот</string>
     <string name="summary_checkbox_absolute_mouse_mode">Това може да направи движението на курсора по естествено за ползване на отдалечен работен плот, но не е съвместимо с много игри.</string>

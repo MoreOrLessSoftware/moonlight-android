@@ -248,7 +248,7 @@
     <string name="title_checkbox_gamepad_motion_sensors">Sta gebruik van gamepad-bewegingssensoren toe</string>
     <string name="summary_checkbox_gamepad_motion_sensors">Sta bij ondersteunde hosts toe dat bewegingssensorgegevens opgevraagd kunnen worden bij het emuleren van een gamepad met bewegingssensoren. Uitschakelen kan het stroom- en netwerkverbruik enigszins verminderen als er geen bewegingssensoren in het spel worden gebruikt.</string>
     <string name="title_checkbox_gamepad_motion_fallback">Emuleer ondersteuning voor gamepad-bewegingsensoren</string>
-    <string name="summary_checkbox_gamepad_motion_fallback">Gebruikt de ingebouwde bewegingssensoren van uw apparaat als gamepadsensoren niet worden ondersteund door uw aangesloten gamepad of uw Android-versie.\nLet op: Als u deze optie inschakelt, kan de gamepad op de host als PlayStation-controller worden weergegeven.</string>
+    <string name="summary_checkbox_gamepad_motion_fallback">Gebruikt de ingebouwde bewegingssensoren van uw apparaat als gamepadsensoren niet worden ondersteund door uw aangesloten gamepad of uw Android-versie.</string>
     <string name="summary_checkbox_absolute_mouse_mode">Dit kan ervoor zorgen dat de muisacceleratie natuurlijker werkt bij gebruik van een extern bureaublad, maar het is niet compatibel met veel spellen.</string>
     <string name="title_checkbox_reduce_refresh_rate">Sta verlaging van de vernieuwingsfrequentie toe</string>
     <string name="summary_checkbox_reduce_refresh_rate">Lagere vernieuwingsfrequenties van het scherm kunnen energie besparen, maar dit kan wel wat extra videovertraging opleveren</string>

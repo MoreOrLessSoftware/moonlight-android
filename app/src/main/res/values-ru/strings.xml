@@ -256,8 +256,7 @@
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Всегда управлять мышью с помощью тачпада</string>
     <string name="title_checkbox_gamepad_motion_fallback">Эмулировать поддержку датчика движения геймпада</string>
     <string name="summary_checkbox_gamepad_motion_sensors">Позволяет поддерживаемым хостам запрашивать данные датчиков движения при эмуляции геймпада с датчиками движения. Отключение может немного снизить энергопотребление и использование сети, если датчики движения не используются в игре.</string>
-    <string name="summary_checkbox_gamepad_motion_fallback">Использует встроенные датчики движения вашего устройства, если датчики геймпада не поддерживаются подключенным геймпадом или версией Android.
-\nПримечание. Включение этой опции может привести к тому, что ваш геймпад будет отображаться на хосте как контроллер PlayStation.</string>
+    <string name="summary_checkbox_gamepad_motion_fallback">Использует встроенные датчики движения вашего устройства, если датчики геймпада не поддерживаются подключенным геймпадом или версией Android.</string>
     <string name="videoformat_h264always">Предпочитать H.264</string>
     <string name="summary_analog_scrolling">Выбрать аналоговый джойстик для прокрутки в режиме эмуляции мыши</string>
     <string name="analogscroll_none">Нет (оба джойстика перемещают мышь)</string>
