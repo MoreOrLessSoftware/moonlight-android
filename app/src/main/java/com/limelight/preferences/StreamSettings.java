@@ -257,7 +257,8 @@ public class StreamSettings extends Activity {
             return fragment;
         }
 
-        // Removes a preference from whichever section of this page holds it, if it's on this page
+        // Removes a preference from whichever section of this page holds it, if it's on this page,
+        // and the section too if that leaves it empty
         private void removePreference(String key) {
             removePreference(getPreferenceScreen(), key);
         }
@@ -270,6 +271,9 @@ public class StreamSettings extends Activity {
                     return true;
                 }
                 if (pref instanceof PreferenceGroup && removePreference((PreferenceGroup) pref, key)) {
+                    if (((PreferenceGroup) pref).getPreferenceCount() == 0) {
+                        group.removePreference(pref);
+                    }
                     return true;
                 }
             }
