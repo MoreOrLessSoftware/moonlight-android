@@ -53,9 +53,7 @@
     <string name="conn_terminated_msg">연결이 종료되었습니다.</string>
     <!-- General strings -->
     <string name="ip_hint">호스트 PC의 IP 주소</string>
-    <string name="searching_pc">로컬 네트워크의 호스트 PC를 검색중…
-\n
-\n 호스트 PC에서 Sunshine이 실행 중인지 또는 GeForce Experience SHIELD 설정에서 GameStream이 활성화되어 있는지 확인하십시오.</string>
+    <string name="searching_pc">로컬 네트워크의 호스트 PC를 검색중…</string>
     <string name="yes">예</string>
     <string name="no">아니오</string>
     <string name="lost_connection">PC 연결 끊김</string>

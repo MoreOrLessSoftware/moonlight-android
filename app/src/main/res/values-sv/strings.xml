@@ -205,9 +205,7 @@
 \n
 \nFörsök att inaktivera HDR-läget, ändra streamingupplösningen eller ändra värddatorns skärmupplösning.</string>
     <string name="ip_hint">IP-adress för värddatorn</string>
-    <string name="searching_pc">Söker efter värddatorer i det lokala nätverket...
-\n
-\n Kontrollera att Sunshine körs på värddatorn eller att GameStream är aktiverat i inställningarna för GeForce Experience SHIELD.</string>
+    <string name="searching_pc">Söker efter värddatorer i det lokala nätverket...</string>
     <string name="perf_overlay_netlatency">Genomsnittlig nätverksfördröjning: %1$d ms (varians: %2$d ms)</string>
     <string name="applist_quit_fail">Misslyckades att avsluta</string>
     <string name="summary_seekbar_bitrate">Öka för bättre bildkvalitet. Minska för att förbättra prestandan på långsammare anslutningar.</string>

@@ -44,6 +44,8 @@
     <attr name="uiPcOverlayTop" format="dimension" />
     <attr name="uiPcTextGap" format="dimension" />
     <attr name="uiPcTextSize" format="dimension" />
+    <!-- The message shown while there are no PCs -->
+    <attr name="uiSearchingTextSize" format="dimension" />
 
     <!-- com.limelight.ui.FlowLayout -->
     <declare-styleable name="FlowLayout">

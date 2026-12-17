@@ -8,9 +8,7 @@
     <string name="conn_establishing_title">Nawiązywanie połączenia</string>
     <string name="conn_establishing_msg">Uruchamianie połączenia</string>
     <string name="title_details">Szczegóły</string>
-    <string name="searching_pc">Wyszukiwanie komputerów-hostów w sieci lokalnej...
-\n
-\nUpewnij się, że aplikacja Sunshine jest uruchomiona na komputerze-hoście lub funkcja GameStream jest włączona w ustawieniach aplikacji GeForce Experience SHIELD.</string>
+    <string name="searching_pc">Wyszukiwanie komputerów-hostów w sieci lokalnej...</string>
     <string name="yes">Tak</string>
     <string name="title_audio_config_list">Konfiguracja dźwięku przestrzennego</string>
     <string name="summary_audio_config_list">Włączenie dźwięku przestrzennego 5.1 lub 7.1 dla systemów kina domowego</string>

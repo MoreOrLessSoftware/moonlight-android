@@ -48,7 +48,7 @@
     <string name="conn_terminated_msg">De verbinding is beëindigd.</string>
     <!-- General strings -->
     <string name="ip_hint">IP-adres van de host-PC</string>
-    <string name="searching_pc">Zoeken naar host-PC\'s in uw lokale netwerk...\n\nZorg ervoor dat Sunshine draait op uw host-PC of dat GameStream is ingeschakeld in de GeForce Experience SHIELD-instellingen.</string>
+    <string name="searching_pc">Zoeken naar host-PC\'s in uw lokale netwerk...</string>
     <string name="yes">Ja</string>
     <string name="no">Nee</string>
     <string name="lost_connection">Verbinding met PC verloren</string>

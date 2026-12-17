@@ -44,9 +44,7 @@
     <string name="conn_terminated_msg">接続は終了しました</string>
     <!-- General strings -->
     <string name="ip_hint">ホストPCのIPアドレス</string>
-    <string name="searching_pc">ローカルネットワーク上のホストPCを検索中…
-\n
-\nホストPCでSunshineが実行中であるか、GeForce ExperienceのSHIELD設定でGameStreamが有効になっていることを確認してください。</string>
+    <string name="searching_pc">ローカルネットワーク上のホストPCを検索中…</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
     <string name="lost_connection">コンピュータとの接続が失われました</string>

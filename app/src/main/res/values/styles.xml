@@ -61,6 +61,7 @@
         <item name="uiPcOverlayTop">28dp</item>
         <item name="uiPcTextGap">10dp</item>
         <item name="uiPcTextSize">18sp</item>
+        <item name="uiSearchingTextSize">16sp</item>
     </style>
 
     <!-- Applied over AppTheme when the compact layout setting is on -->
@@ -104,6 +105,7 @@
         <item name="uiPcOverlayTop">22dp</item>
         <item name="uiPcTextGap">6dp</item>
         <item name="uiPcTextSize">14sp</item>
+        <item name="uiSearchingTextSize">14sp</item>
         <item name="android:alertDialogTheme">@style/CompactDialog</item>
         <!-- Long press menus, which open as a popup at the touch point -->
         <item name="android:textAppearanceLargePopupMenu">@style/CompactPopupMenuText</item>

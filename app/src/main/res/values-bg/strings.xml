@@ -136,7 +136,7 @@
     <string name="summary_checkbox_mouse_emulation">Натискането и задържането на бутона Старт ще превключи контролера в режим на мишка</string>
     <string name="title_checkbox_flip_face_buttons">Размяна на бутоните вдясно</string>
     <string name="error_code_prefix">Код на грешката:</string>
-    <string name="searching_pc">Търсене на достъпни компютри в локалната мрежа…\n\n Уверете се, че Sunshine работи на отдалечения компютър, или че GameStream е включен в настройките на GeForce Experience SHIELD.</string>
+    <string name="searching_pc">Търсене на достъпни компютри в локалната мрежа…</string>
     <string name="resolution_prefix_native">Локална</string>
     <string name="fps_suffix_fps">кадри/сек</string>
     <string name="summary_checkbox_enable_audiofx">Разрешава на звуковите ефекти да работят по време на поточното предаване, но може да увеличи забавянето на звука</string>

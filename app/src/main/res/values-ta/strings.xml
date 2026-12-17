@@ -81,7 +81,7 @@
     <string name="conn_terminated_msg">இணைப்பு நிறுத்தப்பட்டது.</string>
     <string name="error_code_prefix">பிழைக் குறியீடு:</string>
     <string name="ip_hint">புரவலன் பிசியின் ஐபி முகவரி</string>
-    <string name="searching_pc">உங்கள் உள்ளக நெட்வொர்க்கில் புரவலன் பிசிக்களைத் தேடுகிறது…\n\n உங்கள் புரவலன் கணினியில் சன்சைன் இயங்குகிறது என்பதை உறுதிப்படுத்தவும்.</string>
+    <string name="searching_pc">உங்கள் உள்ளக நெட்வொர்க்கில் புரவலன் பிசிக்களைத் தேடுகிறது…</string>
     <string name="yes">ஆம்</string>
     <string name="no">இல்லை</string>
     <string name="lost_connection">பிசி உடனான இணைப்பு இழந்தது</string>

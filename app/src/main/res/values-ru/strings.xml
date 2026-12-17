@@ -53,9 +53,7 @@
     <string name="conn_terminated_msg">Подключение было прервано.</string>
     <!-- General strings -->
     <string name="ip_hint">IP-адрес хост-ПК</string>
-    <string name="searching_pc">Поиск хост-ПК в вашей локальной сети…
-\n
-\n Убедитесь, что Sunshine работает на вашем хост-компьютере или GameStream включен в настройках GeForce Experience SHIELD.</string>
+    <string name="searching_pc">Поиск хост-ПК в вашей локальной сети…</string>
     <string name="yes">Да</string>
     <string name="no">Нет</string>
     <string name="lost_connection">Потеряно соединение с ПК</string>

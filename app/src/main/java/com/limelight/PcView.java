@@ -266,6 +266,8 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
         }
 
         noPcFoundLayout = findViewById(R.id.no_pc_found_layout);
+        // The screen continues behind the navigation bar, so center this in the part above it
+        UiHelper.applyStatusBarPadding(noPcFoundLayout);
         updateNoPcFoundLayout();
         pcGridAdapter.notifyDataSetChanged();
     }

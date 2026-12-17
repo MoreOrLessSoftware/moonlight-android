@@ -39,34 +39,32 @@
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true"
         >
+    </RelativeLayout>
 
-        <RelativeLayout
-            android:id="@+id/no_pc_found_layout"
+    <!-- Centered on the whole screen, rather than in what the sections above leave for the PCs -->
+    <RelativeLayout
+        android:id="@+id/no_pc_found_layout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingLeft="@dimen/activity_horizontal_margin"
+        android:paddingRight="@dimen/activity_horizontal_margin"
+        android:layout_centerInParent="true">
+        <ProgressBar
+            android:id="@+id/pcs_loading"
+            android:layout_width="75dp"
+            android:layout_height="75dp"
+            android:layout_centerHorizontal="true"
+            android:indeterminate="true"/>
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingLeft="@dimen/activity_horizontal_margin"
-            android:paddingRight="@dimen/activity_horizontal_margin"
-            android:layout_centerInParent="true"
-            android:layout_centerVertical="true"
-            android:layout_centerHorizontal="true">
-            <ProgressBar
-                android:id="@+id/pcs_loading"
-                android:layout_width="75dp"
-                android:layout_height="75dp"
-                android:indeterminate="true"/>
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_toRightOf="@+id/pcs_loading"
-                android:layout_toEndOf="@+id/pcs_loading"
-                android:layout_marginLeft="10dp"
-                android:layout_marginStart="10dp"
-                android:layout_centerVertical="true"
-                android:textAppearance="?android:attr/textAppearanceLarge"
-                android:gravity="center"
-                android:text="@string/searching_pc"/>
-        </RelativeLayout>
-
+            android:layout_below="@id/pcs_loading"
+            android:layout_marginTop="16dp"
+            android:layout_centerHorizontal="true"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textSize="?attr/uiSearchingTextSize"
+            android:gravity="center"
+            android:text="@string/searching_pc"/>
     </RelativeLayout>
 
     <ImageButton
