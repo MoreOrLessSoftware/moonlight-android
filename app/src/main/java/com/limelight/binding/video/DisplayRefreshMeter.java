@@ -1,5 +1,8 @@
 package com.limelight.binding.video;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Choreographer;
@@ -7,7 +10,7 @@ import android.view.Display;
 
 import com.limelight.LimeLog;
 
-import java.util.ArrayList;
+import java.util.Locale;
 
 /**
  * Measures the display's actual refresh rate from vsync times.
@@ -15,11 +18,12 @@ import java.util.ArrayList;
  * Android reports the nominal rate of the display mode (144 Hz), while the panel may run a
  * little off it (143.65 Hz on an iPlay 70 mini Ultra). A host that paces its frames to the
  * nominal rate drifts against our vsyncs, costing a repeated or skipped frame every few
- * seconds. Vsync timestamps are exact enough that half a second of them gives the rate to
- * well under 0.001 Hz.
+ * seconds.
  *
- * Runs on the main thread. The display mode may still be switching when the stream starts,
- * so a measurement that doesn't fit a steady rate is retried.
+ * Runs on the main thread. The display mode may still be switching when the stream starts, so
+ * this waits for the mode that was asked for, starts over if the mode changes, and takes a rate
+ * only once VsyncRateEstimator finds the vsyncs steady. If they never are, it goes by the rate
+ * last measured in the same mode.
  */
 public class DisplayRefreshMeter implements Choreographer.FrameCallback {
     public interface Listener {
@@ -27,35 +31,39 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
         void onMeasured(double refreshHz);
     }
 
-    private static final long MEASURE_NS = 500_000_000L;
+    private static final String PREFS = "DisplayRefreshRate";
+
     // Frames right after starting can be delivered late while the main thread is busy
     private static final int SKIP_FRAMES = 5;
-    private static final int MAX_ATTEMPTS = 4;
+    // The mode asked for may never come (Battery Saver keeps 60 Hz), so don't wait long for it
+    private static final long MODE_WAIT_NS = 1_000_000_000L;
     private static final long TIMEOUT_MS = 3000;
 
+    private final Context context;
     private final Display display;
+    private final int expectedModeId;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ArrayList<Long> frameTimes = new ArrayList<>();
+    private VsyncRateEstimator estimator;
     private float nominalHz;
+    private int modeId;
     private int skipped;
-    private int attempts;
+    private long firstFrameNs;
     private boolean done;
 
-    private DisplayRefreshMeter(Display display, Listener listener) {
+    private DisplayRefreshMeter(Context context, Display display, int expectedModeId, Listener listener) {
+        this.context = context;
         this.display = display;
+        this.expectedModeId = expectedModeId;
         this.listener = listener;
     }
 
-    public static DisplayRefreshMeter measure(Display display, Listener listener) {
-        DisplayRefreshMeter meter = new DisplayRefreshMeter(display, listener);
-        meter.startAttempt();
-        meter.handler.postDelayed(() -> {
-            if (!meter.done) {
-                LimeLog.warning("Display refresh measurement timed out");
-                meter.finish(0);
-            }
-        }, TIMEOUT_MS);
+    // expectedModeId is the display mode the window asked for, or 0 if it didn't ask for one
+    public static DisplayRefreshMeter measure(Context context, Display display, int expectedModeId, Listener listener) {
+        DisplayRefreshMeter meter = new DisplayRefreshMeter(context, display, expectedModeId, listener);
+        meter.restart();
+        Choreographer.getInstance().postFrameCallback(meter);
+        meter.handler.postDelayed(meter::timedOut, TIMEOUT_MS);
         return meter;
     }
 
@@ -100,12 +108,15 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
         return Math.abs(refreshHz * framesPerVsync - streamFps) <= streamFps * 0.02;
     }
 
-    private void startAttempt() {
-        attempts++;
-        frameTimes.clear();
-        skipped = 0;
+    private void restart() {
         nominalHz = display.getRefreshRate();
-        Choreographer.getInstance().postFrameCallback(this);
+        modeId = currentModeId();
+        skipped = 0;
+        estimator = nominalHz > 0 ? new VsyncRateEstimator(nominalHz) : null;
+    }
+
+    private int currentModeId() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? display.getMode().getModeId() : 0;
     }
 
     @Override
@@ -113,75 +124,62 @@ public class DisplayRefreshMeter implements Choreographer.FrameCallback {
         if (done) {
             return;
         }
-        if (skipped < SKIP_FRAMES) {
+        if (firstFrameNs == 0) {
+            firstFrameNs = frameTimeNanos;
+        }
+
+        boolean waitingForMode = expectedModeId != 0 && currentModeId() != expectedModeId &&
+                frameTimeNanos - firstFrameNs < MODE_WAIT_NS;
+        if (waitingForMode || estimator == null || currentModeId() != modeId || display.getRefreshRate() != nominalHz) {
+            restart();
+        }
+        else if (skipped < SKIP_FRAMES) {
             skipped++;
         }
         else {
-            frameTimes.add(frameTimeNanos);
-        }
-
-        if (frameTimes.size() < 2 || frameTimes.get(frameTimes.size() - 1) - frameTimes.get(0) < MEASURE_NS) {
-            Choreographer.getInstance().postFrameCallback(this);
-            return;
-        }
-
-        double hz = fit();
-        if (hz > 0) {
-            finish(hz);
-        }
-        else if (attempts < MAX_ATTEMPTS) {
-            startAttempt();
-        }
-        else {
-            LimeLog.warning("Display refresh rate didn't settle; not measured");
-            finish(0);
-        }
-    }
-
-    // Least squares fit of frame time against vsync index. Returns 0 if the times don't fit
-    // one steady rate near the display's nominal one (the mode changed while measuring).
-    private double fit() {
-        if (nominalHz <= 0 || Math.abs(display.getRefreshRate() - nominalHz) > nominalHz * 0.01) {
-            return 0;
-        }
-        final double nominalPeriod = 1e9 / nominalHz;
-        final long first = frameTimes.get(0);
-        final int n = frameTimes.size();
-        long[] index = new long[n];
-        double sx = 0, sy = 0, sxx = 0, sxy = 0;
-        for (int i = 0; i < n; i++) {
-            // Frames the main thread missed leave gaps of whole vsyncs
-            double y = frameTimes.get(i) - first;
-            index[i] = Math.round(y / nominalPeriod);
-            sx += index[i];
-            sy += y;
-            sxx += (double) index[i] * index[i];
-            sxy += index[i] * y;
-        }
-        double denominator = n * sxx - sx * sx;
-        if (denominator <= 0) {
-            return 0;
-        }
-        double period = (n * sxy - sx * sy) / denominator;
-        double intercept = (sy - period * sx) / n;
-        for (int i = 0; i < n; i++) {
-            double residual = (frameTimes.get(i) - first) - (intercept + period * index[i]);
-            if (Math.abs(residual) > period / 4) {
-                return 0;
+            double hz = estimator.add(frameTimeNanos);
+            if (hz > 0) {
+                LimeLog.info(String.format(Locale.ROOT, "Measured display refresh rate: %.4f Hz (nominal %.3f Hz) in %d ms",
+                        hz, nominalHz, (frameTimeNanos - firstFrameNs) / 1_000_000));
+                preferences().edit().putFloat(modeKey(), (float) hz).apply();
+                finish(hz);
+                return;
             }
         }
-        double hz = 1e9 / period;
-        return Math.abs(hz - nominalHz) <= nominalHz * 0.01 ? hz : 0;
+        Choreographer.getInstance().postFrameCallback(this);
     }
 
-    private void finish(double hz) {
+    private void timedOut() {
         if (done) {
             return;
         }
-        cancel();
+        // The mode may have changed since the last vsync callback
+        restart();
+        double hz = preferences().getFloat(modeKey(), 0);
         if (hz > 0) {
-            LimeLog.info(String.format(java.util.Locale.ROOT, "Measured display refresh rate: %.4f Hz (nominal %.3f Hz)", hz, nominalHz));
+            LimeLog.warning(String.format(Locale.ROOT, "Display refresh rate didn't settle; using %.4f Hz from last time", hz));
         }
+        else {
+            LimeLog.warning("Display refresh rate didn't settle; not measured");
+        }
+        finish(hz);
+    }
+
+    private SharedPreferences preferences() {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // Names the display and its mode, as mode IDs can change between boots
+    private String modeKey() {
+        String size = "";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            size = display.getMode().getPhysicalWidth() + "x" + display.getMode().getPhysicalHeight();
+        }
+        return String.format(Locale.ROOT, "%s %s@%.3f", display.getName(), size, nominalHz);
+    }
+
+    private void finish(double hz) {
+        cancel();
         listener.onMeasured(hz);
     }
 }

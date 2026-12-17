@@ -3087,7 +3087,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             // Measure the display's actual refresh rate first, now that its mode is set, so the
             // host can be asked for a frame rate that lines up with our vsyncs
-            refreshMeter = DisplayRefreshMeter.measure(getWindowManager().getDefaultDisplay(),
+            int requestedModeId = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ?
+                    getWindow().getAttributes().preferredDisplayModeId : 0;
+            refreshMeter = DisplayRefreshMeter.measure(this, getWindowManager().getDefaultDisplay(),
+                    requestedModeId,
                     refreshHz -> {
                         refreshMeter = null;
                         confirmRefreshRateThenConnect(refreshHz);
