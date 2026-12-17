@@ -1003,6 +1003,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return false;
     }
 
+    // Whether the stream fits in a display mode at full size. Phones list their modes in portrait,
+    // so this compares the long sides and the short sides.
+    @TargetApi(Build.VERSION_CODES.M)
+    private boolean modeFitsStream(Display.Mode mode) {
+        return Math.max(mode.getPhysicalWidth(), mode.getPhysicalHeight()) >= Math.max(prefConfig.width, prefConfig.height) &&
+                Math.min(mode.getPhysicalWidth(), mode.getPhysicalHeight()) >= Math.min(prefConfig.width, prefConfig.height);
+    }
+
+    @TargetApi(Build.VERSION_CODES.M)
+    private static boolean isSameResolution(Display.Mode a, Display.Mode b) {
+        return a.getPhysicalWidth() == b.getPhysicalWidth() && a.getPhysicalHeight() == b.getPhysicalHeight();
+    }
+
     private boolean mayReduceRefreshRate() {
         return prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_CAP_FPS ||
                 prefConfig.framePacing == PreferenceConfiguration.FRAME_PACING_MAX_SMOOTHNESS ||
@@ -1031,8 +1044,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 boolean refreshRateReduced = candidate.getRefreshRate() < bestMode.getRefreshRate();
                 boolean resolutionReduced = candidate.getPhysicalWidth() < bestMode.getPhysicalWidth() ||
                         candidate.getPhysicalHeight() < bestMode.getPhysicalHeight();
-                boolean resolutionFitsStream = candidate.getPhysicalWidth() >= prefConfig.width &&
-                        candidate.getPhysicalHeight() >= prefConfig.height;
+                boolean resolutionFitsStream = modeFitsStream(candidate);
 
                 LimeLog.info("Examining display mode: "+candidate.getPhysicalWidth()+"x"+
                         candidate.getPhysicalHeight()+"x"+candidate.getRefreshRate());
@@ -1102,6 +1114,20 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 bestMode = candidate;
                 refreshRateIsGood = isRefreshRateGoodMatch(candidate.getRefreshRate());
                 refreshRateIsEqual = isRefreshRateEqualMatch(candidate.getRefreshRate());
+            }
+
+            // Switching resolution disturbs the display just as the stream starts and gains nothing
+            // when the current one already has room for the stream, so only do it for a refresh rate
+            // that the current one doesn't have.
+            if (!isSameResolution(bestMode, display.getMode()) && modeFitsStream(display.getMode())) {
+                for (Display.Mode candidate : display.getSupportedModes()) {
+                    if (isSameResolution(candidate, display.getMode()) &&
+                            Math.abs(candidate.getRefreshRate() - bestMode.getRefreshRate()) < 0.01f) {
+                        LimeLog.info("Keeping the current resolution, which fits the stream");
+                        bestMode = candidate;
+                        break;
+                    }
+                }
             }
 
             LimeLog.info("Best display mode: "+bestMode.getPhysicalWidth()+"x"+
