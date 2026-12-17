@@ -97,6 +97,9 @@ public class PreferenceConfiguration {
     private static final String OVERLAY_HOLD_DURATION_PREF_STRING = "overlay_hold_duration";
     private static final String LEFT_EDGE_SWIPE_ACTION_PREF_STRING = "left_edge_swipe_action";
     private static final String AUTO_RESUME_STREAM_PREF_STRING = "checkbox_auto_resume_stream";
+    private static final String OPEN_LAST_PC_PREF_STRING = "checkbox_open_last_pc";
+    // Not a setting: the PC whose apps were last shown or streamed
+    private static final String LAST_PC_UUID_PREF_STRING = "last_pc_uuid";
     private static final String VIDEO_RENDERER_PREF_STRING = "video_renderer";
     private static final String SPATIAL_DITHERING_PREF_STRING = "spatial_dithering";
     private static final String LEGACY_FRONT_BUFFER_PREF_STRING = "checkbox_front_buffer";
@@ -732,6 +735,23 @@ public class PreferenceConfiguration {
         // Store the defaults again, as on first launch
         PreferenceManager.setDefaultValues(context, R.xml.preferences_video, true);
         setDefaultExactSlicesPerFrame(context);
+    }
+
+    // Remembers the PC whose apps are being shown or streamed
+    public static void setLastPcUuid(Context context, String uuid) {
+        if (uuid != null) {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit()
+                    .putString(LAST_PC_UUID_PREF_STRING, uuid)
+                    .apply();
+        }
+    }
+
+    // The PC whose apps to show when the app starts, or null to show the PC list
+    public static String getPcUuidToOpen(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getBoolean(OPEN_LAST_PC_PREF_STRING, false) ?
+                prefs.getString(LAST_PC_UUID_PREF_STRING, null) : null;
     }
 
     public static void completeLanguagePreferenceMigration(Context context) {

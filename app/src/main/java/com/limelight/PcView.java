@@ -77,8 +77,9 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
     // The app list shown in place of the PC grid, or null while showing PCs
     private volatile AppView appView;
     private static final String APP_LIST_UUID_STATE = "AppListUuid";
-    // The PC whose app list was showing before this activity was made again
-    private String restoredAppListUuid;
+    // The PC whose app list to open once the service is bound: the one showing before this
+    // activity was made again, or the last used one when the app starts
+    private String initialAppListUuid;
     private CharSequence pcListTitle;
     private OnBackInvokedCallback appListBackCallback;
     private PcGridAdapter pcGridAdapter;
@@ -113,17 +114,18 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
                     startComputerUpdates();
 
                     // A PC shortcut launches us with the PC whose apps to show,
-                    // or we were made again while showing a PC's apps
+                    // or we were made again while showing a PC's apps, or the last
+                    // used PC opens automatically
                     String intentAppListUuid = getIntent().getStringExtra(AppView.UUID_EXTRA);
                     final String appListUuid = intentAppListUuid != null ?
-                            intentAppListUuid : restoredAppListUuid;
+                            intentAppListUuid : initialAppListUuid;
                     if (appListUuid != null) {
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 // Only open it once, not on every rebind
                                 getIntent().removeExtra(AppView.UUID_EXTRA);
-                                restoredAppListUuid = null;
+                                initialAppListUuid = null;
 
                                 ComputerDetails computer = managerBinder != null ?
                                         managerBinder.getComputer(appListUuid) : null;
@@ -347,6 +349,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
         }
 
         appView = new AppView(this, this, managerBinder, computer, newlyPaired, showHiddenApps);
+        PreferenceConfiguration.setLastPcUuid(this, computer.uuid);
 
         setTitle(computer.name);
         if (quickLaunchView != null) {
@@ -478,7 +481,10 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
         com.limelight.utils.SessionTrace.uploadPending(this);
 
         if (savedInstanceState != null) {
-            restoredAppListUuid = savedInstanceState.getString(APP_LIST_UUID_STATE);
+            initialAppListUuid = savedInstanceState.getString(APP_LIST_UUID_STATE);
+        }
+        else {
+            initialAppListUuid = PreferenceConfiguration.getPcUuidToOpen(this);
         }
 
         // Before onStart(), so this activity starting is counted
@@ -708,9 +714,9 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
         if (currentAppView != null) {
             outState.putString(APP_LIST_UUID_STATE, currentAppView.getComputerUuid());
         }
-        else if (restoredAppListUuid != null) {
+        else if (initialAppListUuid != null) {
             // Made again before the service bound, so the app list wasn't opened yet
-            outState.putString(APP_LIST_UUID_STATE, restoredAppListUuid);
+            outState.putString(APP_LIST_UUID_STATE, initialAppListUuid);
         }
     }
 

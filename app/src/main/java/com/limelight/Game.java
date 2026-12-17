@@ -345,6 +345,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Get the computer ID
         String computerId = Game.this.getIntent().getStringExtra(EXTRA_PC_UUID);
+        PreferenceConfiguration.setLastPcUuid(this, computerId);
 
         // Read the stream preferences (per-app if configured, otherwise global)
         String appKey = computerId + ":" + appId;

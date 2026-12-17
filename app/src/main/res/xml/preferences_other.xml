@@ -33,6 +33,11 @@
             android:summary="@string/summary_checkbox_compact_ui"
             android:defaultValue="@bool/compact_ui_default" />
         <CheckBoxPreference
+            android:key="checkbox_open_last_pc"
+            android:title="@string/title_checkbox_open_last_pc"
+            android:summary="@string/summary_checkbox_open_last_pc"
+            android:defaultValue="false" />
+        <CheckBoxPreference
             android:key="checkbox_enable_pip"
             android:title="@string/title_checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
