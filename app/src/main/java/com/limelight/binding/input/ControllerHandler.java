@@ -244,9 +244,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
-        // 1% is the lowest possible deadzone we support
-        if (deadzonePercentage <= 0) {
-            deadzonePercentage = 1;
+        // 0% is a true zero: stick values are passed through untouched, so the host sees the
+        // same values the controller reports. Android only delivers axis events on change, so
+        // a resting stick that sits a step off-centre does not cause a stream of packets.
+        if (deadzonePercentage < 0) {
+            deadzonePercentage = 0;
         }
 
         this.stickDeadzone = (double)deadzonePercentage / 100.0;
