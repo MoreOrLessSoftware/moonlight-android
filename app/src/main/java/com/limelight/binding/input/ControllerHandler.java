@@ -151,6 +151,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final NvConnection conn;
     private final Activity activityContext;
     private final double stickDeadzone;
+    private final float triggerDeadzone;
     private final InputDeviceContext defaultContext = new InputDeviceContext();
     private final GameGestures gestures;
     private final InputManager inputManager;
@@ -252,6 +253,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         this.stickDeadzone = (double)deadzonePercentage / 100.0;
+
+        // Triggers use the same rule: 0% passes every value through untouched
+        this.triggerDeadzone = Math.max(prefConfig.triggerDeadzonePercentage, 0) / 100.0f;
 
         // Initialize the default context for events with no device
         defaultContext.leftStickXAxis = MotionEvent.AXIS_X;
@@ -684,7 +688,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         context.leftStickDeadzoneRadius = (float) stickDeadzone;
         context.rightStickDeadzoneRadius = (float) stickDeadzone;
-        context.triggerDeadzone = 0.13f;
+        context.triggerDeadzone = triggerDeadzone;
 
         return context;
     }
@@ -1041,25 +1045,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         if (context.leftTriggerAxis != -1 && context.rightTriggerAxis != -1) {
-            InputDevice.MotionRange ltRange = getMotionRangeForJoystickAxis(dev, context.leftTriggerAxis);
-            InputDevice.MotionRange rtRange = getMotionRangeForJoystickAxis(dev, context.rightTriggerAxis);
-
-            // It's important to have a valid deadzone so controller packet batching works properly
-            context.triggerDeadzone = Math.max(Math.abs(ltRange.getFlat()), Math.abs(rtRange.getFlat()));
-
-            // For triggers without (valid) deadzones, we'll use 13% (around XInput's default)
-            if (context.triggerDeadzone < 0.13f ||
-                context.triggerDeadzone > 0.30f)
-            {
-                context.triggerDeadzone = 0.13f;
-            }
+            context.triggerDeadzone = triggerDeadzone;
         }
 
         // The ADT-1 controller needs a similar fixup to the ASUS Gamepad
         if (dev.getVendorId() == 0x18d1 && dev.getProductId() == 0x2c40) {
             context.backIsStart = true;
             context.modeIsSelect = true;
-            context.triggerDeadzone = 0.30f;
             context.hasSelect = true;
             context.hasMode = false;
         }
@@ -1078,10 +1070,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     context.hasSelect = true;
                     context.hasMode = false;
                 }
-
-                // The ASUS Gamepad has triggers that sit far forward and are prone to false presses
-                // so we increase the deadzone on them to minimize this
-                context.triggerDeadzone = 0.30f;
             }
             // SHIELD controllers will use small stick deadzones
             else if (devName.contains("SHIELD") || devName.contains("NVIDIA Controller")) {
