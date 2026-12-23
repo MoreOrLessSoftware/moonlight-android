@@ -213,6 +213,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private boolean hostCommandsSupported = true;
     private boolean hostCommandsFetching = false;
     private boolean isImeVisible = false;
+    private final Runnable bypassImeRunnable = () -> setImeBypassed(true);
     private boolean isAndroidTV = false;
 
     private MediaCodecDecoderRenderer decoderRenderer;
@@ -302,6 +303,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
 
+        // Until the on-screen keyboard is asked for
+        setImeBypassed(true);
+
         // Listen for UI visibility events
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this);
 
@@ -311,7 +315,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 @Override
                 public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        isImeVisible = insets.isVisible(WindowInsets.Type.ime());
+                        updateImeVisible(insets.isVisible(WindowInsets.Type.ime()));
                         
                         // Hide system UI if it becomes visible while streaming
                         if (connected && (insets.isVisible(WindowInsets.Type.statusBars()) || 
@@ -321,7 +325,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     } else {
                         int bottomInset = insets.getSystemWindowInsetBottom();
                         float density = getResources().getDisplayMetrics().density;
-                        isImeVisible = bottomInset > (100 * density);
+                        updateImeVisible(bottomInset > (100 * density));
                     }
                     return view.onApplyWindowInsets(insets);
                 }
@@ -1846,9 +1850,69 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    // Android sends stick, trigger and hat events to the on-screen keyboard's process, and waits
+    // for its answer before we get them, even while the keyboard is hidden (buttons avoid it with
+    // StreamView.onKeyPreIme()). A window that doesn't use the keyboard skips that round trip.
+    // To compare without it: adb shell setprop debug.moonlight.ime_bypass 0
+    private void setImeBypassed(boolean bypassed) {
+        if (bypassed && !isImeBypassAllowed()) {
+            return;
+        }
+
+        if (bypassed) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
+        else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
+    }
+
+    @SuppressLint("PrivateApi")
+    private static boolean isImeBypassAllowed() {
+        try {
+            Object value = Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String.class)
+                    .invoke(null, "debug.moonlight.ime_bypass");
+            return !"0".equals(value);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void updateImeVisible(boolean visible) {
+        if (visible == isImeVisible) {
+            return;
+        }
+        isImeVisible = visible;
+
+        View decorView = getWindow().getDecorView();
+        decorView.removeCallbacks(bypassImeRunnable);
+        if (!visible) {
+            // Once the keyboard's closing animation is over
+            decorView.postDelayed(bypassImeRunnable, 500);
+        }
+    }
+
     @Override
     public void toggleKeyboard() {
         LimeLog.info("Toggling keyboard overlay");
+
+        // The keyboard is for the focused view, which has to be the stream
+        streamView.requestFocus();
+
+        View decorView = getWindow().getDecorView();
+        decorView.removeCallbacks(bypassImeRunnable);
+        if ((getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM) != 0) {
+            // The window can only show the keyboard once this change has reached the window manager
+            setImeBypassed(false);
+            decorView.postDelayed(this::toggleSoftInput, 100);
+        }
+        else {
+            toggleSoftInput();
+        }
+    }
+
+    private void toggleSoftInput() {
         InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (inputManager != null) {
             inputManager.toggleSoftInput(0, 0);
@@ -3603,7 +3667,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
             @Override
             public void onMenuClosed() {
-                // Menu closed, no additional action needed
+                // Focus doesn't come back to the stream by itself in touch mode, and without it
+                // Android holds stick events until the next vsync (see requestUnbufferedDispatch())
+                streamView.requestFocus();
             }
         });
     }
