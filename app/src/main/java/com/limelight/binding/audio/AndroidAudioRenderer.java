@@ -12,6 +12,9 @@ import android.os.Build;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.av.audio.AudioRenderer;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.utils.DebugProperty;
+
+import java.util.Locale;
 
 public class AndroidAudioRenderer implements AudioRenderer {
 
@@ -19,6 +22,14 @@ public class AndroidAudioRenderer implements AudioRenderer {
     private final boolean enableAudioFx;
 
     private AudioTrack track;
+
+    private AudioCatchUp catchUp;
+    private int channelCount;
+    private int framesWritten; // wraps around, like the playback head position
+    private int lastUnderrunCount;
+    private short[] shortenedAudio;
+    private long lastWriteTimeNs;
+    private int loggedEvents;
 
     public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
         this.context = context;
@@ -182,19 +193,81 @@ public class AndroidAudioRenderer implements AudioRenderer {
             return -2;
         }
 
+        // To compare without it: adb shell setprop debug.moonlight.audio_catchup 0
+        catchUp = new AudioCatchUp(sampleRate, samplesPerFrame,
+                DebugProperty.isEnabled("debug.moonlight.audio_catchup"));
+        channelCount = audioConfiguration.channelCount;
+        shortenedAudio = new short[channelCount * samplesPerFrame];
+
         return 0;
+    }
+
+    // Keeps a bad connection from filling the log
+    private void logEvent(String message) {
+        if (loggedEvents++ < 200) {
+            LimeLog.info(message);
+        }
+    }
+
+    // Returns how many frames to leave out of the next packet
+    private int updateCatchUp() {
+        int queuedFrames = Math.max(framesWritten - track.getPlaybackHeadPosition(), 0);
+
+        boolean dropout;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            int underrunCount = track.getUnderrunCount();
+            dropout = underrunCount != lastUnderrunCount;
+            lastUnderrunCount = underrunCount;
+        }
+        else {
+            dropout = queuedFrames == 0;
+        }
+
+        double queuedMs = MoonBridge.getPendingAudioDuration() + queuedFrames * 1000.0 / track.getSampleRate();
+
+        int dropoutsBefore = catchUp.getDropouts();
+        double remainingBeforeMs = catchUp.getRemainingMs();
+        int framesToRemove = catchUp.onPacket(queuedMs, dropout);
+
+        if (catchUp.getDropouts() != dropoutsBefore) {
+            double sinceCatchUpMs = catchUp.getSinceCatchUpMs();
+            logEvent(String.format((Locale) null,
+                    "Audio dropout: %.1f ms since the last packet; reserve %d ms, last catch-up %.1f s ago%s",
+                    (System.nanoTime() - lastWriteTimeNs) / 1000000.0, catchUp.getReserveMs(), sinceCatchUpMs / 1000,
+                    sinceCatchUpMs < 0 ? " (none yet)" : remainingBeforeMs > 0 ? " (still running)" : ""));
+        }
+        else if (remainingBeforeMs == 0 && catchUp.getRemainingMs() > 0) {
+            logEvent(String.format((Locale) null,
+                    "Audio catch-up: removing %.1f ms; low point %.1f ms, reserve %d ms",
+                    catchUp.getRemainingMs(), catchUp.getLastLowMs(), catchUp.getReserveMs()));
+        }
+
+        return framesToRemove;
     }
 
     @Override
     public void playDecodedAudio(short[] audioData) {
+        int framesToRemove = updateCatchUp();
+
         // Only queue up to 40 ms of pending audio data in addition to what AudioTrack is buffering for us.
         if (MoonBridge.getPendingAudioDuration() < 40) {
             // This will block until the write is completed. That can cause a backlog
             // of pending audio data, so we do the above check to be able to bound
             // latency at 40 ms in that situation.
-            track.write(audioData, 0, audioData.length);
+            int length = audioData.length;
+            if (framesToRemove > 0) {
+                length = AudioCatchUp.shorten(audioData, length, channelCount, framesToRemove, shortenedAudio);
+                audioData = shortenedAudio;
+            }
+
+            int written = track.write(audioData, 0, length);
+            if (written > 0) {
+                framesWritten += written / channelCount;
+            }
+            lastWriteTimeNs = System.nanoTime();
         }
         else {
+            catchUp.onPacketDiscarded();
             LimeLog.info("Too much pending audio data: " + MoonBridge.getPendingAudioDuration() +" ms");
         }
     }
@@ -224,6 +297,11 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
     @Override
     public void cleanup() {
+        String summary = catchUp.getSummary();
+        if (summary != null) {
+            LimeLog.info(summary);
+        }
+
         // Immediately drop all pending data
         track.pause();
         track.flush();

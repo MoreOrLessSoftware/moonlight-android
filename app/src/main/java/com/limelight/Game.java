@@ -42,6 +42,7 @@ import com.limelight.ui.overlay.CustomCommand;
 import com.limelight.ui.overlay.HostCommands;
 import com.limelight.ui.overlay.OverlayMenuView;
 import com.limelight.ui.overlay.RemoteOverlayMenuInput;
+import com.limelight.utils.DebugProperty;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SessionResumeManager;
@@ -1855,7 +1856,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // StreamView.onKeyPreIme()). A window that doesn't use the keyboard skips that round trip.
     // To compare without it: adb shell setprop debug.moonlight.ime_bypass 0
     private void setImeBypassed(boolean bypassed) {
-        if (bypassed && !isImeBypassAllowed()) {
+        if (bypassed && !DebugProperty.isEnabled("debug.moonlight.ime_bypass")) {
             return;
         }
 
@@ -1864,18 +1865,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-        }
-    }
-
-    @SuppressLint("PrivateApi")
-    private static boolean isImeBypassAllowed() {
-        try {
-            Object value = Class.forName("android.os.SystemProperties")
-                    .getMethod("get", String.class)
-                    .invoke(null, "debug.moonlight.ime_bypass");
-            return !"0".equals(value);
-        } catch (Exception e) {
-            return true;
         }
     }
 
