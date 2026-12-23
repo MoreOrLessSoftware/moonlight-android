@@ -25,6 +25,7 @@ class AudioCatchUp {
     private static final int MIN_RESERVE_MS = 10;
     private static final int MAX_RESERVE_MS = 30;
     private static final int RESERVE_STEP_MS = 10;
+    private static final int SAME_DROPOUT_MS = 1000;
     private static final int REPEATED_DROPOUT_MS = 60 * 1000;
     private static final int RESERVE_DECAY_MS = 3 * 60 * 1000;
 
@@ -80,7 +81,11 @@ class AudioCatchUp {
 
         sinceDropoutMs += packetMs;
         sinceReserveChangeMs += packetMs;
-        if (dropout) {
+        if (dropout && sinceDropoutMs < SAME_DROPOUT_MS) {
+            // The queue is still filling up again after the last one
+            startWindow();
+        }
+        else if (dropout) {
             dropouts++;
             if (sinceDropoutMs < REPEATED_DROPOUT_MS) {
                 reserveMs = Math.min(reserveMs + RESERVE_STEP_MS, MAX_RESERVE_MS);
