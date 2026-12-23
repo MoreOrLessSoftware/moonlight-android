@@ -5,6 +5,7 @@ import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
+import android.os.Process;
 import android.os.SystemClock;
 
 import com.limelight.LimeLog;
@@ -49,6 +50,14 @@ public abstract class AbstractXboxController extends AbstractController {
                     Thread.sleep(1000);
                 } catch (InterruptedException e) {
                     return;
+                }
+
+                // This thread only does short bursts of work for each report, so let it run
+                // ahead of others when the CPU is busy
+                try {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY);
+                } catch (SecurityException e) {
+                    LimeLog.warning("Could not raise the USB controller thread's priority: " + e);
                 }
 
                 // Report that we're added _before_ reporting input

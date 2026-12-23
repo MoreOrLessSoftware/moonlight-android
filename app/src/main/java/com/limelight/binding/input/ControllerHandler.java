@@ -47,6 +47,7 @@ import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
 import com.limelight.utils.ServerHelper;
+import com.limelight.utils.TimingStats;
 import com.limelight.utils.Vector2d;
 
 import org.cgutman.shieldcontrollerextensions.SceChargingState;
@@ -143,7 +144,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // FIXME: Paddles?
     );
 
-    private final Vector2d inputVector = new Vector2d();
+    // Logged when the stream ends. Button events only have millisecond timestamps, so their
+    // times can be up to 1 ms too long (as can the sticks' before Android 14).
+    private final TimingStats stickDeliveryTiming = new TimingStats("stick event to Moonlight");
+    private final TimingStats buttonDeliveryTiming = new TimingStats("button event to Moonlight");
+    private final TimingStats stickHandlingTiming = new TimingStats("stick event to packet queued");
+    private final TimingStats rumbleTiming = new TimingStats("rumble call");
 
     private final SparseArray<InputDeviceContext> inputDeviceContexts = new SparseArray<>();
     private final SparseArray<UsbDeviceContext> usbDeviceContexts = new SparseArray<>();
@@ -401,6 +407,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         deviceVibrator.cancel();
+
+        stickDeliveryTiming.log();
+        buttonDeliveryTiming.log();
+        stickHandlingTiming.log();
+        rumbleTiming.log();
     }
 
     public void destroy() {
@@ -1674,10 +1685,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
-    private Vector2d populateCachedVector(float x, float y) {
-        // Reinitialize our cached Vector2d object
-        inputVector.initialize(x, y);
-        return inputVector;
+    private Vector2d populateCachedVector(GenericControllerContext context, float x, float y) {
+        // Reinitialize the context's cached Vector2d object. USB controllers each report on a
+        // thread of their own, so they can't share one.
+        context.inputVector.initialize(x, y);
+        return context.inputVector;
     }
 
     private void handleDeadZone(Vector2d stickVector, float deadzoneRadius) {
@@ -1695,7 +1707,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                float rsY, float lt, float rt, float hatX, float hatY) {
 
         if (context.leftStickXAxis != -1 && context.leftStickYAxis != -1) {
-            Vector2d leftStickVector = populateCachedVector(lsX, lsY);
+            Vector2d leftStickVector = populateCachedVector(context, lsX, lsY);
 
             handleDeadZone(leftStickVector, context.leftStickDeadzoneRadius);
 
@@ -1704,7 +1716,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         if (context.rightStickXAxis != -1 && context.rightStickYAxis != -1) {
-            Vector2d rightStickVector = populateCachedVector(rsX, rsY);
+            Vector2d rightStickVector = populateCachedVector(context, rsX, rsY);
 
             handleDeadZone(rightStickVector, context.rightStickDeadzoneRadius);
 
@@ -1911,7 +1923,19 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    // Records how long a button event took to reach us
+    private void recordButtonTiming(InputDeviceContext context, KeyEvent event) {
+        // The first event can be old, or slow because the context was just made for it
+        if (context.timed && event.getRepeatCount() == 0) {
+            buttonDeliveryTiming.addNanos(System.nanoTime() - event.getEventTime() * 1000000);
+        }
+        context.timed = true;
+    }
+
     public boolean handleMotionEvent(MotionEvent event) {
+        // Event times are on the same clock as System.nanoTime()
+        long receivedTimeNs = System.nanoTime();
+
         InputDeviceContext context = getContextForEvent(event);
         if (context == null) {
             return true;
@@ -1943,6 +1967,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY);
+
+        // The first event can be old, or slow because the context was just made for it
+        if (context.timed) {
+            long eventTimeNs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ?
+                    event.getEventTimeNanos() : event.getEventTime() * 1000000;
+            stickDeliveryTiming.addNanos(receivedTimeNs - eventTimeNs);
+            stickHandlingTiming.addNanos(System.nanoTime() - receivedTimeNs);
+        }
+        context.timed = true;
 
         return true;
     }
@@ -2174,6 +2207,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     public void handleRumble(short controllerNumber, short lowFreqMotor, short highFreqMotor) {
+        long startTimeNs = System.nanoTime();
+        rumbleController(controllerNumber, lowFreqMotor, highFreqMotor);
+        rumbleTiming.addNanos(System.nanoTime() - startTimeNs);
+    }
+
+    private void rumbleController(short controllerNumber, short lowFreqMotor, short highFreqMotor) {
         boolean foundMatchingDevice = false;
         boolean vibrated = false;
 
@@ -2595,6 +2634,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return true;
         }
 
+        recordButtonTiming(context, event);
+
         int keyCode = handleRemapping(context, event);
         if (keyCode < 0) {
             return (keyCode == REMAP_CONSUME);
@@ -2869,6 +2910,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (context == null) {
             return true;
         }
+
+        recordButtonTiming(context, event);
 
         int keyCode = handleRemapping(context, event);
         if (keyCode < 0) {
@@ -3203,14 +3246,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
-        Vector2d leftStickVector = populateCachedVector(leftStickX, leftStickY);
+        Vector2d leftStickVector = populateCachedVector(context, leftStickX, leftStickY);
 
         handleDeadZone(leftStickVector, context.leftStickDeadzoneRadius);
 
         context.leftStickX = (short) (leftStickVector.getX() * 0x7FFE);
         context.leftStickY = (short) (-leftStickVector.getY() * 0x7FFE);
 
-        Vector2d rightStickVector = populateCachedVector(rightStickX, rightStickY);
+        Vector2d rightStickVector = populateCachedVector(context, rightStickX, rightStickY);
 
         handleDeadZone(rightStickVector, context.rightStickDeadzoneRadius);
 
@@ -3263,6 +3306,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public float leftStickDeadzoneRadius;
         public float rightStickDeadzoneRadius;
         public float triggerDeadzone;
+
+        public final Vector2d inputVector = new Vector2d();
 
         public boolean assignedControllerNumber;
         public boolean reservedControllerNumber;
@@ -3326,6 +3371,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     class InputDeviceContext extends GenericControllerContext {
         public String name;
+        public boolean timed; // had an event (the first one isn't timed)
         public VibratorManager vibratorManager;
         public Vibrator vibrator;
         public boolean quadVibrators;
