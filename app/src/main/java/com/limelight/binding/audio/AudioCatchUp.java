@@ -12,6 +12,10 @@ import java.util.Locale;
  * Used from the audio decoder thread only. moonlight-qt has the same logic in audiocatchup.h.
  */
 class AudioCatchUp {
+    // After this long without a packet, the host wasn't playing anything (it sends no audio then),
+    // or the connection was gone for longer than any reserve could cover. Not a dropout.
+    static final int PAUSE_MS = 100;
+
     private static final int WINDOW_MS = 5000;
     private static final int STARTUP_MS = 2000;
     private static final int FRAMES_PER_REMOVED_FRAME = 240;

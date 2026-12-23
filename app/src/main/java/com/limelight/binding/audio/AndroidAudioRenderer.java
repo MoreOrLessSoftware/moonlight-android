@@ -29,6 +29,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
     private int lastUnderrunCount;
     private short[] shortenedAudio;
     private long lastWriteTimeNs;
+    private long lastPauseTimeNs;
     private int loggedEvents;
 
     public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
@@ -197,6 +198,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
         catchUp = new AudioCatchUp(sampleRate, samplesPerFrame,
                 DebugProperty.isEnabled("debug.moonlight.audio_catchup"));
         channelCount = audioConfiguration.channelCount;
+        lastWriteTimeNs = lastPauseTimeNs = System.nanoTime();
         shortenedAudio = new short[channelCount * samplesPerFrame];
 
         return 0;
@@ -223,6 +225,16 @@ public class AndroidAudioRenderer implements AudioRenderer {
             dropout = queuedFrames == 0;
         }
 
+        // Android can report running out of audio a little after the packet that ended the pause
+        long now = System.nanoTime();
+        double sinceLastWriteMs = (now - lastWriteTimeNs) / 1000000.0;
+        if (sinceLastWriteMs >= AudioCatchUp.PAUSE_MS) {
+            lastPauseTimeNs = now;
+        }
+        if (now - lastPauseTimeNs < AudioCatchUp.PAUSE_MS * 1000000L) {
+            dropout = false;
+        }
+
         double queuedMs = MoonBridge.getPendingAudioDuration() + queuedFrames * 1000.0 / track.getSampleRate();
 
         int dropoutsBefore = catchUp.getDropouts();
@@ -233,7 +245,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
             double sinceCatchUpMs = catchUp.getSinceCatchUpMs();
             logEvent(String.format((Locale) null,
                     "Audio dropout: %.1f ms since the last packet; reserve %d ms, last catch-up %.1f s ago%s",
-                    (System.nanoTime() - lastWriteTimeNs) / 1000000.0, catchUp.getReserveMs(), sinceCatchUpMs / 1000,
+                    sinceLastWriteMs, catchUp.getReserveMs(), sinceCatchUpMs / 1000,
                     sinceCatchUpMs < 0 ? " (none yet)" : remainingBeforeMs > 0 ? " (still running)" : ""));
         }
         else if (remainingBeforeMs == 0 && catchUp.getRemainingMs() > 0) {
