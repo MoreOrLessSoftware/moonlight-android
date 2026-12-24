@@ -17,6 +17,11 @@
             android:summary="@string/summary_checkbox_enable_audiofx"
             android:defaultValue="false" />
         <CheckBoxPreference
+            android:key="checkbox_audio_catch_up"
+            android:title="@string/title_checkbox_audio_catch_up"
+            android:summary="@string/summary_checkbox_audio_catch_up"
+            android:defaultValue="true" />
+        <CheckBoxPreference
             android:key="checkbox_host_audio"
             android:title="@string/title_checkbox_host_audio"
             android:summary="@string/summary_checkbox_host_audio"

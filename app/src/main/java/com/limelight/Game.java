@@ -3299,7 +3299,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         decoderRenderer.setRenderTarget(streamView.getHolder());
-        conn.start(new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx),
+        conn.start(new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx, prefConfig.audioCatchUp),
                 decoderRenderer, Game.this);
     }
 

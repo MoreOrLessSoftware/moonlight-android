@@ -12,7 +12,6 @@ import android.os.Build;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.av.audio.AudioRenderer;
 import com.limelight.nvstream.jni.MoonBridge;
-import com.limelight.utils.DebugProperty;
 
 import java.util.Locale;
 
@@ -20,6 +19,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
     private final Context context;
     private final boolean enableAudioFx;
+    private final boolean enableCatchUp;
 
     private AudioTrack track;
 
@@ -32,9 +32,10 @@ public class AndroidAudioRenderer implements AudioRenderer {
     private long lastPauseTimeNs;
     private int loggedEvents;
 
-    public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
+    public AndroidAudioRenderer(Context context, boolean enableAudioFx, boolean enableCatchUp) {
         this.context = context;
         this.enableAudioFx = enableAudioFx;
+        this.enableCatchUp = enableCatchUp;
     }
 
     private AudioTrack createAudioTrack(int channelConfig, int sampleRate, int bufferSize, boolean lowLatency) {
@@ -194,9 +195,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
             return -2;
         }
 
-        // To compare without it: adb shell setprop debug.moonlight.audio_catchup 0
-        catchUp = new AudioCatchUp(sampleRate, samplesPerFrame,
-                DebugProperty.isEnabled("debug.moonlight.audio_catchup"));
+        catchUp = new AudioCatchUp(sampleRate, samplesPerFrame, enableCatchUp);
         channelCount = audioConfiguration.channelCount;
         lastWriteTimeNs = lastPauseTimeNs = System.nanoTime();
         shortenedAudio = new short[channelCount * samplesPerFrame];
