@@ -25,9 +25,11 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.TextView;
 
+import com.limelight.BuildConfig;
 import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
+import com.limelight.update.UpdateChecker;
 import com.limelight.utils.UiHelper;
 
 
@@ -365,6 +367,22 @@ public class StreamSettings extends Activity {
             // The display and decoder dependent options are all on the video page
             if (findPreference(PreferenceConfiguration.RESOLUTION_PREF_STRING) != null) {
                 setUpVideoPreferences();
+            }
+
+            if (!UpdateChecker.isAvailable()) {
+                removePreference("category_updates");
+            }
+            Preference checkForUpdatesPref = findPreference("check_for_updates");
+            if (checkForUpdatesPref != null) {
+                checkForUpdatesPref.setSummary(
+                        getString(R.string.summary_check_for_updates, BuildConfig.RELEASE_VERSION));
+                checkForUpdatesPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                    @Override
+                    public boolean onPreferenceClick(Preference preference) {
+                        UpdateChecker.checkNow(getActivity());
+                        return true;
+                    }
+                });
             }
 
             // Setup custom commands preference click listener

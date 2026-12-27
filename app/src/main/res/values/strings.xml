@@ -304,6 +304,28 @@
     <string name="title_language_list">Language</string>
     <string name="summary_language_list">Language to use for Moonlight</string>
 
+    <string name="category_updates">Updates</string>
+    <string name="title_update_check">Check for updates automatically</string>
+    <string name="summary_update_check">Looks for a new version when you open Moonlight, at most this often, and asks before downloading it</string>
+    <string name="update_check_off">Off</string>
+    <string name="update_check_daily">Once a day</string>
+    <string name="update_check_weekly">Once a week</string>
+    <string name="title_check_for_updates">Check for updates now</string>
+    <string name="summary_check_for_updates">Installed version: %1$s</string>
+    <string name="update_checking">Looking for a new version…</string>
+    <string name="update_none">Version %1$s is the latest</string>
+    <string name="update_check_failed">Couldn\'t check for updates: %1$s</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available. You have version %2$s.</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Not now</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_downloading">Downloading version %1$s</string>
+    <string name="update_damaged">the download was incomplete or damaged</string>
+    <string name="update_ready_title">Update downloaded</string>
+    <string name="update_ready_message">Version %1$s is ready to install.</string>
+    <string name="update_failed">Couldn\'t install the update: %1$s</string>
+
     <string name="category_reset">Reset</string>
     <string name="title_reset_video_settings">Reset video settings</string>
     <string name="summary_reset_video_settings">Puts every setting on the Video tab back to its default, including the resolution and frame rate lists</string>

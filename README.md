@@ -74,6 +74,7 @@ Support for [PyroWave](https://github.com/Themaister/pyrowave), an experimental 
 - A bitrate recommendation instead of a forced change, aware of PyroWave's needs.
 - An error correction (FEC) setting chooses how much FEC the host sends: the host's setting, off, or a custom percentage, and a video send rate setting does the same for how fast it sends each frame's packets (both need [a compatible host](https://github.com/MoreOrLessSoftware/Sunshine#error-correction)).
 - An option to ask the host to encode with exactly the slices the device's decoder wants.
+- Checks for updates once a day or once a week, or when asked to, and downloads and installs them. Off by default.
 - Auto-resume a stream after the device sleeps.
 - The device's name is sent as the device name when pairing.
 - The running app's box art is bordered in the accent color.
@@ -85,6 +86,8 @@ Support for [PyroWave](https://github.com/Themaister/pyrowave), an experimental 
 ## Building
 
 See instructions from the base repository: https://github.com/moonlight-stream/moonlight-android#building
+
+The app looks for updates in this repository's releases. If you fork it, set `updateCheckUrl` in [gradle.properties](./gradle.properties) to your own (or leave it empty to turn update checks off), and set `releaseVersion` to match the tag of each release you build.
 
 ## Credits
 

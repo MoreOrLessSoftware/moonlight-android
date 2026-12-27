@@ -268,6 +268,17 @@
         <item>3000</item>
     </string-array>
 
+    <string-array name="update_check_names">
+        <item>@string/update_check_off</item>
+        <item>@string/update_check_daily</item>
+        <item>@string/update_check_weekly</item>
+    </string-array>
+    <string-array name="update_check_values" translatable="false">
+        <item>off</item>
+        <item>daily</item>
+        <item>weekly</item>
+    </string-array>
+
     <string-array name="hdr_setting_names">
         <item>On</item>
         <item>Off</item>

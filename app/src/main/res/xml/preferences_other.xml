@@ -58,6 +58,20 @@
             android:summary="@string/summary_checkbox_session_tracing"
             android:defaultValue="false" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/category_updates"
+        android:key="category_updates">
+        <com.limelight.preferences.HelpListPreference
+            android:key="list_update_check"
+            android:title="@string/title_update_check"
+            android:summary="@string/summary_update_check"
+            android:entries="@array/update_check_names"
+            android:entryValues="@array/update_check_values"
+            android:defaultValue="off" />
+        <Preference
+            android:key="check_for_updates"
+            android:title="@string/title_check_for_updates"
+            android:persistent="false" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_reset"
         android:key="category_reset">
         <com.limelight.preferences.ResetVideoSettingsPreference

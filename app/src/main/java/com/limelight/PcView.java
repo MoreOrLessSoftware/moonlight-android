@@ -24,6 +24,7 @@ import com.limelight.ui.AdapterFragment;
 import com.limelight.ui.AdapterFragmentCallbacks;
 import com.limelight.ui.OverridesView;
 import com.limelight.ui.QuickLaunchView;
+import com.limelight.update.UpdateChecker;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.ServerHelper;
@@ -686,6 +687,8 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
         if (overridesView != null) {
             overridesView.onResume();
         }
+
+        UpdateChecker.onMainScreenResumed(this);
     }
 
     @Override
@@ -694,6 +697,7 @@ public class PcView extends Activity implements AdapterFragmentCallbacks, QuickL
 
         inForeground = false;
         stopComputerUpdates(false);
+        UpdateChecker.onMainScreenPaused();
 
         // Notify QuickLaunchView of pause
         if (quickLaunchView != null) {
